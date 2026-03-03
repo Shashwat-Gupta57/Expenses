@@ -12,6 +12,30 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Expenses">
         <activity
+            android:name=".BalancesActivity"
+            android:exported="false"
+            android:label="Balances" />
+        <activity
+            android:name=".ChartsActivity"
+            android:exported="false"
+            android:label="Trip Charts" />
+        <activity
+            android:name=".SettleUpActivity"
+            android:exported="false"
+            android:label="Settle Up" />
+        <activity
+            android:name=".MoneyTransferActivity"
+            android:exported="false"
+            android:label="Money Transfer" />
+        <activity
+            android:name=".EditDatesActivity"
+            android:exported="false"
+            android:label="Edit Dates" />
+        <activity
+            android:name=".EditMembersActivity"
+            android:exported="false"
+            android:label="Edit Members" />
+        <activity
             android:name=".ExpenseViewerActivity"
             android:exported="false"
             android:label="Expense Details" />

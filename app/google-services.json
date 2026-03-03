@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "944804407916",
+    "project_id": "expenses-2026",
+    "storage_bucket": "expenses-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:944804407916:android:84faeb1b5d543dea5d4649",
+        "android_client_info": {
+          "package_name": "org.flexstudios.expenses"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBtFnM4exNlueNWBydgcaDa2ngyjZGImj8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

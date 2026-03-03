@@ -3,6 +3,7 @@ package org.flexstudios.expenses;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -21,6 +22,8 @@ public class TripDashboardActivity extends AppCompatActivity {
     private Brain brain;
     private TextView tvOverallBalance;
     private LinearLayout llIndividualBalances;
+    private TextView tvParticipantCount;
+    private TextView tvTripDates;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -35,6 +38,8 @@ public class TripDashboardActivity extends AppCompatActivity {
         brain = new Brain();
         tvOverallBalance = findViewById(R.id.tvOverallBalance);
         llIndividualBalances = findViewById(R.id.llIndividualBalances);
+        tvParticipantCount = findViewById(R.id.tvParticipantCount);
+        tvTripDates = findViewById(R.id.tvTripDates);
 
         setupHeader();
         setupExpensesList();
@@ -44,31 +49,70 @@ public class TripDashboardActivity extends AppCompatActivity {
             Intent intent = new Intent(this, AddExpenseActivity.class);
             startActivity(intent);
         });
+
+        tvParticipantCount.setOnClickListener(v -> {
+            Intent intent = new Intent(this, EditMembersActivity.class);
+            startActivity(intent);
+        });
+
+        tvTripDates.setOnClickListener(v -> {
+            Intent intent = new Intent(this, EditDatesActivity.class);
+            startActivity(intent);
+        });
+
+        Button btnMoneyTransfer = findViewById(R.id.btnMoneyTransfer);
+        btnMoneyTransfer.setOnClickListener(v -> {
+            Intent intent = new Intent(this, MoneyTransferActivity.class);
+            startActivity(intent);
+        });
+        
+        Button btnSettleUp = findViewById(R.id.btnSettleUp);
+        btnSettleUp.setOnClickListener(v -> {
+            Intent intent = new Intent(this, SettleUpActivity.class);
+            startActivity(intent);
+        });
+
+        Button btnCharts = findViewById(R.id.btnCharts);
+        btnCharts.setOnClickListener(v -> {
+            Intent intent = new Intent(this, ChartsActivity.class);
+            startActivity(intent);
+        });
+
+        Button btnBalances = findViewById(R.id.btnBalances);
+        btnBalances.setOnClickListener(v -> {
+            Intent intent = new Intent(this, BalancesActivity.class);
+            startActivity(intent);
+        });
     }
 
     private void setupHeader() {
         ConstraintLayout headerLayout = findViewById(R.id.headerLayout);
         TextView tvTripNameLarge = findViewById(R.id.tvTripNameLarge);
-        TextView tvTripDates = findViewById(R.id.tvTripDates);
-        TextView tvParticipantCount = findViewById(R.id.tvParticipantCount);
         TextView tvTripDescription = findViewById(R.id.tvTripDescription);
         TextView tvTripIconLarge = findViewById(R.id.tvTripIconLarge);
 
         tvTripNameLarge.setText(Heart.currentTrip.Name);
         tvTripDescription.setText(Heart.currentTrip.Description);
         
-        String dateText = (Heart.currentTrip.startDate != null && !Heart.currentTrip.startDate.isEmpty()) 
-                ? Heart.currentTrip.startDate + (Heart.currentTrip.endDate != null && !Heart.currentTrip.endDate.isEmpty() ? " - " + Heart.currentTrip.endDate : "")
-                : "No dates set";
-        tvTripDates.setText(dateText);
-
-        int pCount = Heart.currentTrip.participants != null ? Heart.currentTrip.participants.size() : 0;
-        tvParticipantCount.setText(pCount + (pCount == 1 ? " person" : " people"));
+        updateDateAndMemberCount();
 
         tvTripIconLarge.setText(TripAdapter.getInitials(Heart.currentTrip.Name));
         headerLayout.setBackgroundColor(TripAdapter.getSoftColor(Heart.currentTrip.Name));
         
         updateBalanceSummary();
+    }
+
+    private void updateDateAndMemberCount() {
+        String start = CreateTripActivity.formatDateInWords(Heart.currentTrip.startDate);
+        String end = CreateTripActivity.formatDateInWords(Heart.currentTrip.endDate);
+        
+        String dateText = (!start.isEmpty()) 
+                ? start + (!end.isEmpty() ? " - " + end : "")
+                : "No dates set";
+        tvTripDates.setText(dateText);
+
+        int pCount = Heart.currentTrip.participants != null ? Heart.currentTrip.participants.size() : 0;
+        tvParticipantCount.setText(pCount + (pCount == 1 ? " person" : " people"));
     }
 
     private void updateBalanceSummary() {
@@ -122,11 +166,7 @@ public class TripDashboardActivity extends AppCompatActivity {
         if (expenseAdapter != null) {
             expenseAdapter.notifyDataSetChanged();
         }
+        updateDateAndMemberCount();
         updateBalanceSummary();
-    }
-
-    // Helper to convert sp to px
-    private float spToPx(float sp) {
-        return sp * getResources().getDisplayMetrics().scaledDensity;
     }
 }

@@ -10,12 +10,15 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class UserSelectorActivity extends AppCompatActivity {
 
     private boolean multiSelect;
     private List<String> currentSelection = new ArrayList<>();
+    private boolean showBalances;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -23,6 +26,7 @@ public class UserSelectorActivity extends AppCompatActivity {
         setContentView(R.layout.activity_user_selector);
 
         multiSelect = getIntent().getBooleanExtra("multi_select", false);
+        showBalances = getIntent().getBooleanExtra("show_balances", false);
         ArrayList<String> initial = getIntent().getStringArrayListExtra("initial_selection");
         if (initial != null) currentSelection.addAll(initial);
         
@@ -57,6 +61,17 @@ public class UserSelectorActivity extends AppCompatActivity {
                 currentSelection = selection;
             }
         });
+
+        if (showBalances) {
+            Brain brain = new Brain();
+            brain.calculate();
+            List<Brain.BalanceEntry> povBalances = brain.getPOVBalances(Heart.userID);
+            Map<String, Double> balancesMap = new HashMap<>();
+            for (Brain.BalanceEntry entry : povBalances) {
+                balancesMap.put(entry.otherUser, entry.amount);
+            }
+            adapter.setBalances(balancesMap);
+        }
 
         rvUsers.setLayoutManager(new LinearLayoutManager(this));
         rvUsers.setAdapter(adapter);

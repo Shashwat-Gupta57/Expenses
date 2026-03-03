@@ -78,22 +78,32 @@
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/participantsInputLayout"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        <TextView
+            android:id="@+id/participantsTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Trip Members"
+            android:textStyle="bold"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/dateLayout" />
+
+        <LinearLayout
+            android:id="@+id/participantsContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:hint="Participants (comma separated)"
-            app:helperText="Enter usernames separated by commas"
-            app:layout_constraintTop_toBottomOf="@id/dateLayout">
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            app:layout_constraintTop_toBottomOf="@id/participantsTitle" />
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/participantsEditText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textMultiLine" />
-        </com.google.android.material.textfield.TextInputLayout>
+        <Button
+            android:id="@+id/btnAddMember"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="+ Add another member"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/participantsContainer" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tripDescInputLayout"
@@ -102,7 +112,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:hint="Description (optional)"
-            app:layout_constraintTop_toBottomOf="@id/participantsInputLayout">
+            app:layout_constraintTop_toBottomOf="@id/btnAddMember">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/tripDescEditText"
