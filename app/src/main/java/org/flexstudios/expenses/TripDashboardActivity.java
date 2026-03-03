@@ -1,7 +1,9 @@
 package org.flexstudios.expenses;
 
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -11,9 +13,14 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
+import java.util.List;
+
 public class TripDashboardActivity extends AppCompatActivity {
 
     private ExpenseAdapter expenseAdapter;
+    private Brain brain;
+    private TextView tvOverallBalance;
+    private LinearLayout llIndividualBalances;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,6 +31,10 @@ public class TripDashboardActivity extends AppCompatActivity {
             finish();
             return;
         }
+
+        brain = new Brain();
+        tvOverallBalance = findViewById(R.id.tvOverallBalance);
+        llIndividualBalances = findViewById(R.id.llIndividualBalances);
 
         setupHeader();
         setupExpensesList();
@@ -56,6 +67,46 @@ public class TripDashboardActivity extends AppCompatActivity {
 
         tvTripIconLarge.setText(TripAdapter.getInitials(Heart.currentTrip.Name));
         headerLayout.setBackgroundColor(TripAdapter.getSoftColor(Heart.currentTrip.Name));
+        
+        updateBalanceSummary();
+    }
+
+    private void updateBalanceSummary() {
+        brain.calculate();
+        List<Brain.BalanceEntry> povBalances = brain.getPOVBalances(Heart.userID);
+        
+        double totalBalance = 0;
+        llIndividualBalances.removeAllViews();
+
+        for (Brain.BalanceEntry entry : povBalances) {
+            totalBalance += entry.amount;
+            
+            TextView tv = new TextView(this);
+            String text;
+            int color;
+            if (entry.amount > 0) {
+                text = String.format("%s owes you ₹%.2f", entry.otherUser, entry.amount);
+                color = Color.parseColor("#2E7D32"); // Green
+            } else {
+                text = String.format("You owe %s ₹%.2f", entry.otherUser, Math.abs(entry.amount));
+                color = Color.parseColor("#C62828"); // Red
+            }
+            tv.setText(text);
+            tv.setTextColor(color);
+            tv.setTextSize(14);
+            llIndividualBalances.addView(tv);
+        }
+
+        if (totalBalance > 0) {
+            tvOverallBalance.setText(String.format("You are owed ₹%.2f overall", totalBalance));
+            tvOverallBalance.setTextColor(Color.parseColor("#2E7D32"));
+        } else if (totalBalance < 0) {
+            tvOverallBalance.setText(String.format("You owe ₹%.2f overall", Math.abs(totalBalance)));
+            tvOverallBalance.setTextColor(Color.parseColor("#C62828"));
+        } else {
+            tvOverallBalance.setText("You are all settled up");
+            tvOverallBalance.setTextColor(Color.GRAY);
+        }
     }
 
     private void setupExpensesList() {
@@ -71,5 +122,11 @@ public class TripDashboardActivity extends AppCompatActivity {
         if (expenseAdapter != null) {
             expenseAdapter.notifyDataSetChanged();
         }
+        updateBalanceSummary();
+    }
+
+    // Helper to convert sp to px
+    private float spToPx(float sp) {
+        return sp * getResources().getDisplayMetrics().scaledDensity;
     }
 }

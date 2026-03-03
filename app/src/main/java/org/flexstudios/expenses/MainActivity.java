@@ -30,15 +30,21 @@ public class MainActivity extends AppCompatActivity {
         Button loginButton = findViewById(R.id.loginButton);
 
         loginButton.setOnClickListener(v -> {
-            String username = usernameEditText.getText().toString().trim();
-            if (!username.isEmpty()) {
+            String username = usernameEditText.getText().toString().trim().toLowerCase();
+            if (isValidUsername(username)) {
                 Heart.userID = username;
                 Intent intent = new Intent(MainActivity.this, TripSelectorActivity.class);
                 startActivity(intent);
                 finish();
             } else {
-                Toast.makeText(this, "Please enter a username", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Invalid username. Use only alphanumeric, -, _, and spaces.", Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    private boolean isValidUsername(String username) {
+        if (username.isEmpty()) return false;
+        // Check if it matches alphanumeric, -, _, and spaces
+        return username.matches("^[a-z0-9\\-_ ]+$");
     }
 }

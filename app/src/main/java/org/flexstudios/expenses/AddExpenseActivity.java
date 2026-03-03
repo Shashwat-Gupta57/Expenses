@@ -32,12 +32,14 @@ public class AddExpenseActivity extends AppCompatActivity {
     private Button btnPayer, btnParticipants;
     private RecyclerView rvSplitInput;
     private SplitInputAdapter splitInputAdapter;
+    private Brain brain;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_expense);
 
+        brain = new Brain();
         payer = Heart.userID;
         selectedParticipants.addAll(Heart.currentTrip.participants);
 
@@ -151,8 +153,7 @@ public class AddExpenseActivity extends AppCompatActivity {
     }
 
     private void saveAndFinish(Expense expense) {
-        Heart.currentTrip.expenses.add(0, expense);
-        Heart.saveTrips(this);
+        brain.addExpense(this, expense);
         finish();
     }
 

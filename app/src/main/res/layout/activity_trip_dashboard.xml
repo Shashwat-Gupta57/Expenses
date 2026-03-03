@@ -19,23 +19,28 @@
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/headerLayout"
                 android:layout_width="match_parent"
-                android:layout_height="250dp"
+                android:layout_height="wrap_content"
+                android:minHeight="250dp"
                 android:padding="24dp">
 
                 <TextView
                     android:id="@+id/tvTripIconLarge"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
                     android:alpha="0.1"
                     android:gravity="center"
                     android:textSize="120sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
 
                 <TextView
                     android:id="@+id/tvTripNameLarge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@android:color/black"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="28sp"
                     android:textStyle="bold"
                     app:layout_constraintStart_toStartOf="parent"
@@ -59,6 +64,7 @@
                         android:paddingHorizontal="12dp"
                         android:paddingVertical="4dp"
                         android:textSize="14sp"
+                        android:textColor="?attr/colorOnSurface"
                         tools:text="Dec 19 - 27" />
 
                     <TextView
@@ -70,6 +76,7 @@
                         android:paddingHorizontal="12dp"
                         android:paddingVertical="4dp"
                         android:textSize="14sp"
+                        android:textColor="?attr/colorOnSurface"
                         tools:text="7 people" />
                 </LinearLayout>
 
@@ -81,12 +88,88 @@
                     android:background="@drawable/bg_description"
                     android:padding="12dp"
                     android:textSize="14sp"
+                    android:textColor="?attr/colorOnSurface"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/infoLayout"
                     tools:text="Subsidized meal for the win!!!" />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <LinearLayout
+                android:id="@+id/balanceSummaryLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:background="?attr/colorSurface">
+
+                <TextView
+                    android:id="@+id/tvOverallBalance"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="16sp"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textStyle="normal"
+                    tools:text="You owe ₹1,415.50 overall" />
+
+                <LinearLayout
+                    android:id="@+id/llIndividualBalances"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnSettleUp"
+                            style="@style/Widget.MaterialComponents.Button"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Settle up"
+                            android:textAllCaps="false"
+                            android:backgroundTint="#E65100" />
+
+                        <Button
+                            android:id="@+id/btnCharts"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="Charts"
+                            android:textAllCaps="false"
+                            app:icon="@android:drawable/ic_menu_sort_by_size" />
+
+                        <Button
+                            android:id="@+id/btnBalances"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="Balances"
+                            android:textAllCaps="false" />
+
+                        <Button
+                            android:id="@+id/btnTotals"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="Totals"
+                            android:textAllCaps="false" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+            </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvExpenses"
@@ -102,7 +185,7 @@
         android:id="@+id/fabAddExpense"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|start"
+        android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         android:text="Add expense"
         android:textColor="@android:color/white"
