@@ -8,7 +8,12 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+
 import java.util.Calendar;
+import java.util.HashMap;
+import java.util.Map;
 
 public class EditDatesActivity extends AppCompatActivity {
 
@@ -46,11 +51,30 @@ public class EditDatesActivity extends AppCompatActivity {
         }));
 
         btnSave.setOnClickListener(v -> {
-            Heart.currentTrip.startDate = startDate;
-            Heart.currentTrip.endDate = endDate;
-            Heart.saveTrips(this);
-            Toast.makeText(this, "Dates updated!", Toast.LENGTH_SHORT).show();
-            finish();
+            if (Heart.currentTrip.tripID == null) {
+                Toast.makeText(this, "Sync error: No Trip ID", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // Update cloud
+            DatabaseReference tripRef = FirebaseDatabase.getInstance(MainActivity.DB_URL)
+                    .getReference("trips").child(Heart.currentTrip.tripID);
+            
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("startDate", startDate);
+            updates.put("endDate", endDate);
+
+            tripRef.updateChildren(updates).addOnCompleteListener(task -> {
+                if (task.isSuccessful()) {
+                    Heart.currentTrip.startDate = startDate;
+                    Heart.currentTrip.endDate = endDate;
+                    Heart.saveTrips(this);
+                    Toast.makeText(this, "Dates updated!", Toast.LENGTH_SHORT).show();
+                    finish();
+                } else {
+                    Toast.makeText(this, "Failed to update cloud: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
         });
     }
 

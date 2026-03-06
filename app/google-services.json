@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "944804407916",
+    "firebase_url": "https://expenses-2026-default-rtdb.asia-southeast1.firebasedatabase.app",
     "project_id": "expenses-2026",
     "storage_bucket": "expenses-2026.firebasestorage.app"
   },
@@ -12,7 +13,12 @@
           "package_name": "org.flexstudios.expenses"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "944804407916-83adkn7bb4qdo7t3o8core3roj7hoa2s.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBtFnM4exNlueNWBydgcaDa2ngyjZGImj8"
@@ -20,7 +26,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "944804407916-83adkn7bb4qdo7t3o8core3roj7hoa2s.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

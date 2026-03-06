@@ -12,10 +12,15 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class CreateTripActivity extends AppCompatActivity {
 
@@ -37,7 +42,6 @@ public class CreateTripActivity extends AppCompatActivity {
         Button btnAddMember = findViewById(R.id.btnAddMember);
         Button btnSaveTrip = findViewById(R.id.btnSaveTrip);
 
-        // Add first member field by default
         addMemberField();
 
         startDateEditText.setOnClickListener(v -> showDatePicker(date -> {
@@ -57,23 +61,80 @@ public class CreateTripActivity extends AppCompatActivity {
             String desc = tripDescEditText.getText().toString().trim();
 
             if (!name.isEmpty()) {
-                Trip newTrip = new Trip(name, desc, Heart.userID.toLowerCase());
-                newTrip.startDate = startDateStr;
-                newTrip.endDate = endDateStr;
-                
-                for (EditText et : participantEditTexts) {
-                    String p = et.getText().toString().trim().toLowerCase();
-                    if (!p.isEmpty() && !newTrip.participants.contains(p)) {
-                        newTrip.participants.add(p);
-                    }
-                }
-
-                Heart.trips.add(newTrip);
-                Heart.saveTrips(this);
-                Toast.makeText(this, "Trip created!", Toast.LENGTH_SHORT).show();
-                finish();
+                provisionMembersAndCreateTrip(name, desc);
             } else {
                 Toast.makeText(this, "Please enter a trip name", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void provisionMembersAndCreateTrip(String name, String desc) {
+        List<String> rawParticipants = new ArrayList<>();
+        for (EditText et : participantEditTexts) {
+            String p = et.getText().toString().trim().toLowerCase();
+            if (!p.isEmpty() && !rawParticipants.contains(p)) {
+                rawParticipants.add(p);
+            }
+        }
+        
+        if (!rawParticipants.contains(Heart.userID.toLowerCase())) {
+            rawParticipants.add(0, Heart.userID.toLowerCase());
+        }
+
+        DatabaseReference mappingRef = FirebaseDatabase.getInstance(MainActivity.DB_URL).getReference("user_mapping");
+        AtomicInteger pending = new AtomicInteger(rawParticipants.size());
+
+        for (String username : rawParticipants) {
+            mappingRef.child(username).get().addOnCompleteListener(task -> {
+                if (task.isSuccessful() && !task.getResult().exists()) {
+                    Map<String, Object> provision = new HashMap<>();
+                    provision.put("registered", false);
+                    mappingRef.child(username).setValue(provision);
+                }
+                
+                if (pending.decrementAndGet() == 0) {
+                    performTripCreation(name, desc, rawParticipants);
+                }
+            });
+        }
+    }
+
+    private void performTripCreation(String name, String desc, List<String> participants) {
+        long now = System.currentTimeMillis();
+        String tripID = now + "_" + name.toLowerCase().replaceAll("[^a-z0-9]", "");
+        Trip newTrip = new Trip(name, desc, Heart.userID.toLowerCase());
+        newTrip.tripID = tripID;
+        newTrip.startDate = startDateStr;
+        newTrip.endDate = endDateStr;
+        newTrip.participants = participants;
+
+        uploadTripToCloud(newTrip);
+    }
+
+    private void uploadTripToCloud(Trip trip) {
+        DatabaseReference db = FirebaseDatabase.getInstance(MainActivity.DB_URL).getReference();
+        
+        String metadata = trip.Name + "|" + trip.Description + "|" + trip.Creator + "|" + System.currentTimeMillis();
+        Map<String, Boolean> partsMap = new HashMap<>();
+        for (String p : trip.participants) partsMap.put(p, true);
+
+        Map<String, Object> tripData = new HashMap<>();
+        tripData.put("metadata", metadata);
+        tripData.put("participants", partsMap);
+        tripData.put("startDate", trip.startDate);
+        tripData.put("endDate", trip.endDate);
+
+        db.child("trips").child(trip.tripID).setValue(tripData).addOnCompleteListener(task -> {
+            if (task.isSuccessful()) {
+                for (String username : trip.participants) {
+                    db.child("users").child(username).child("ti").child(trip.tripID).setValue(true);
+                }
+                Heart.trips.add(trip);
+                Heart.saveTrips(this);
+                Toast.makeText(this, "Trip created and synced!", Toast.LENGTH_SHORT).show();
+                finish();
+            } else {
+                Toast.makeText(this, "Failed to upload trip: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
             }
         });
     }

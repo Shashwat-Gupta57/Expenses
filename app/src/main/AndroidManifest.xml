@@ -6,11 +6,23 @@
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/expenses_icon"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@mipmap/expenses_icon_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Expenses">
+        <activity
+            android:name=".AccountActivity"
+            android:exported="false"
+            android:label="Account" />
+        <activity
+            android:name=".SetupUsernameActivity"
+            android:exported="false"
+            android:label="Setup Username" />
+        <activity
+            android:name=".EditDescriptionActivity"
+            android:exported="false"
+            android:label="Edit Description" />
         <activity
             android:name=".BalancesActivity"
             android:exported="false"

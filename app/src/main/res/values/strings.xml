@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Expenses</string>
+    <string name="default_web_client_id">944804407916-83adkn7bb4qdo7t3o8core3roj7hoa2s.apps.googleusercontent.com</string>
 </resources>

@@ -2,9 +2,10 @@ package org.flexstudios.expenses;
 
 import android.content.Context;
 import android.util.Log;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +26,28 @@ public class Brain {
             Heart.saveTrips(context);
             calculate();
             display();
+            pushExpenseToCloud(expense);
         }
+    }
+
+    public void updateExpense(Context context, int index, Expense expense) {
+        if (expenseList != null && index >= 0 && index < expenseList.size()) {
+            expenseList.set(index, expense);
+            Heart.saveTrips(context);
+            calculate();
+            pushExpenseToCloud(expense);
+        }
+    }
+
+    private void pushExpenseToCloud(Expense expense) {
+        if (Heart.currentTrip == null || Heart.currentTrip.tripID == null) return;
+        DatabaseReference ref = FirebaseDatabase.getInstance().getReference("trips")
+                .child(Heart.currentTrip.tripID)
+                .child("expenses")
+                .child(String.valueOf(expense.expenseStamp));
+        
+        String encoded = EncodingManager.serializeExpense(expense);
+        ref.setValue(encoded);
     }
 
     public void calculate() {
@@ -65,28 +87,24 @@ public class Brain {
         List<BalanceEntry> povList = new ArrayList<>();
         for (Map.Entry<String, Double> entry : BalanceSheet.entrySet()) {
             String[] parts = entry.getKey().split("%-%");
+            if (parts.length < 2) continue;
             String participant = parts[0];
             String payer = parts[1];
             double amount = entry.getValue();
 
             if (participant.equals(userId)) {
-                // User owes someone
                 povList.add(new BalanceEntry(payer, -amount));
             } else if (payer.equals(userId)) {
-                // Someone owes user
                 povList.add(new BalanceEntry(participant, amount));
             }
         }
-        
-        // Sort by absolute amount descending
         Collections.sort(povList, (e1, e2) -> Double.compare(Math.abs(e2.amount), Math.abs(e1.amount)));
-        
         return povList;
     }
 
     public static class BalanceEntry {
         public String otherUser;
-        public double amount; // Positive if they owe user, negative if user owes them
+        public double amount;
 
         public BalanceEntry(String otherUser, double amount) {
             this.otherUser = otherUser;

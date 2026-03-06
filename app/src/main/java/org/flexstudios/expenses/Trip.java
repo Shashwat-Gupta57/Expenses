@@ -11,6 +11,7 @@ public class Trip implements Serializable {
     public String Creator;
     public String startDate;
     public String endDate;
+    public String tripID; // Cloud unique ID
     public List<String> participants;
     public List<Expense> expenses;
 
@@ -20,7 +21,6 @@ public class Trip implements Serializable {
         this.Creator = creator;
         this.participants = new ArrayList<>();
         this.expenses = new ArrayList<>();
-        // Add creator as the first participant
         this.participants.add(creator);
     }
 }

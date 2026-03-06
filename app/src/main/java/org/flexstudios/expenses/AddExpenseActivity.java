@@ -34,14 +34,19 @@ public class AddExpenseActivity extends AppCompatActivity {
     private SplitInputAdapter splitInputAdapter;
     private Brain brain;
 
+    private boolean editMode = false;
+    private int expenseIndex = -1;
+    private Expense existingExpense;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_expense);
 
         brain = new Brain();
-        payer = Heart.userID;
-        selectedParticipants.addAll(Heart.currentTrip.participants);
+        
+        editMode = getIntent().getBooleanExtra("edit_mode", false);
+        expenseIndex = getIntent().getIntExtra("expense_index", -1);
 
         EditText etDescription = findViewById(R.id.etDescription);
         EditText etAmount = findViewById(R.id.etAmount);
@@ -52,6 +57,23 @@ public class AddExpenseActivity extends AppCompatActivity {
         Button btnSave = findViewById(R.id.btnSaveExpense);
 
         rvSplitInput.setLayoutManager(new LinearLayoutManager(this));
+
+        if (editMode && expenseIndex != -1) {
+            existingExpense = Heart.currentTrip.expenses.get(expenseIndex);
+            payer = existingExpense.payer;
+            selectedParticipants = new ArrayList<>(existingExpense.participants.keySet());
+            etDescription.setText(existingExpense.name);
+            etAmount.setText(String.valueOf(existingExpense.amount));
+            ((TextView)findViewById(R.id.tvTitle)).setText("Edit expense");
+            btnSave.setText("Update");
+            
+            // Note: For simplicity in editing complex splits, we default back to EQUAL 
+            // unless we want to implement logic to detect if it was EQUAL/UNEQUAL/PERCENT.
+            // For now, let's keep it as is.
+        } else {
+            payer = Heart.userID;
+            selectedParticipants.addAll(Heart.currentTrip.participants);
+        }
 
         updateUI();
 
@@ -90,7 +112,8 @@ public class AddExpenseActivity extends AppCompatActivity {
             }
 
             double totalAmt = Double.parseDouble(amtStr);
-            Expense expense = new Expense(System.currentTimeMillis(), desc, "", payer, totalAmt);
+            long stamp = editMode ? existingExpense.expenseStamp : System.currentTimeMillis();
+            Expense expense = new Expense(stamp, desc, "", payer, totalAmt);
 
             if (selectedParticipants.isEmpty()) {
                 Toast.makeText(this, "Please select at least one participant", Toast.LENGTH_SHORT).show();
@@ -153,7 +176,12 @@ public class AddExpenseActivity extends AppCompatActivity {
     }
 
     private void saveAndFinish(Expense expense) {
-        brain.addExpense(this, expense);
+        if (editMode && expenseIndex != -1) {
+            Heart.currentTrip.expenses.set(expenseIndex, expense);
+            Heart.saveTrips(this);
+        } else {
+            brain.addExpense(this, expense);
+        }
         finish();
     }
 
