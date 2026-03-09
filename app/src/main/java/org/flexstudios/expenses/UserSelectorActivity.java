@@ -6,6 +6,7 @@ import android.view.View;
 import android.widget.Button;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -19,18 +20,25 @@ public class UserSelectorActivity extends AppCompatActivity {
     private boolean multiSelect;
     private List<String> currentSelection = new ArrayList<>();
     private boolean showBalances;
+    private String excludeUser;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         setContentView(R.layout.activity_user_selector);
 
         multiSelect = getIntent().getBooleanExtra("multi_select", false);
         showBalances = getIntent().getBooleanExtra("show_balances", false);
+        excludeUser = getIntent().getStringExtra("exclude_user");
+        
         ArrayList<String> initial = getIntent().getStringArrayListExtra("initial_selection");
         if (initial != null) currentSelection.addAll(initial);
         
-        List<String> users = Heart.currentTrip.participants;
+        List<String> users = new ArrayList<>(Heart.currentTrip.participants);
+        if (excludeUser != null) {
+            users.remove(excludeUser);
+        }
 
         RecyclerView rvUsers = findViewById(R.id.rvUsers);
         Button btnDone = findViewById(R.id.btnDone);

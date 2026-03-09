@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base -->
+    <color name="background_dark">#121212</color>
+    <color name="surface_dark">#1E1E1E</color>
+    <color name="elevated_surface_dark">#232323</color>
+
+    <!-- Accents -->
+    <color name="primary_dark">#8B7BFF</color>
+    <color name="accent_dark">#2BC4A7</color>
+
+    <!-- Text -->
+    <color name="primary_text_dark">#EDEDED</color>
+    <color name="secondary_text_dark">#B0B0B0</color>
+    <color name="disabled_text_dark">#808080</color>
+
+    <!-- Status -->
+    <color name="positive_dark">#4CAF50</color>
+    <color name="negative_dark">#FF6B6B</color>
+</resources>

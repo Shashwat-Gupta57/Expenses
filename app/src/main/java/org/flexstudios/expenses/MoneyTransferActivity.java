@@ -9,6 +9,7 @@ import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 
 import java.util.ArrayList;
 
@@ -26,7 +27,8 @@ public class MoneyTransferActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_money_transfer);
-
+// Inside onCreate, before setContentView
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         isSettleUp = getIntent().getBooleanExtra("is_settle_up", false);
         if (isSettleUp) {
             ((TextView)findViewById(R.id.tvTitle)).setText("Settle Up");

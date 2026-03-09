@@ -20,7 +20,6 @@
                 android:id="@+id/headerLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="250dp"
                 android:padding="24dp">
 
                 <TextView
@@ -41,7 +40,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textColor="?attr/colorOnSurface"
-                    android:textSize="28sp"
+                    android:textSize="32sp"
                     android:textStyle="bold"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
@@ -90,7 +89,7 @@
                     android:id="@+id/tvTripDescription"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/bg_description"
                     android:padding="12dp"
                     android:textSize="14sp"
@@ -111,19 +110,31 @@
                 android:background="?attr/colorSurface">
 
                 <TextView
-                    android:id="@+id/tvOverallBalance"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="16sp"
+                    android:text="Balance"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textAllCaps="true"
+                    android:letterSpacing="0.1" />
+
+                <TextView
+                    android:id="@+id/tvOverallBalance"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textSize="26sp"
+                    android:textStyle="bold"
                     android:textColor="?attr/colorOnSurface"
-                    android:textStyle="normal"
-                    tools:text="You owe ₹1,415.50 overall" />
+                    tools:text="You are owed ₹1,415.50"
+                    tools:textColor="#2E7D32" />
 
                 <LinearLayout
                     android:id="@+id/llIndividualBalances"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
                     android:orientation="vertical" />
 
                 <HorizontalScrollView

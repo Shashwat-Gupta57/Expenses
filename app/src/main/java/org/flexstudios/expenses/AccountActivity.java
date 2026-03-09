@@ -7,6 +7,7 @@ import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInClient;
@@ -20,6 +21,8 @@ public class AccountActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_account);
+        // Inside onCreate, before setContentView
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
 
         TextView tvIcon = findViewById(R.id.tvProfileIcon);
         TextView tvName = findViewById(R.id.tvProfileName);
@@ -52,6 +55,18 @@ public class AccountActivity extends AppCompatActivity {
                 startActivity(intent);
                 finish();
             });
+        });
+
+        BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation);
+        bottomNav.setSelectedItemId(R.id.nav_account);
+        bottomNav.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.nav_trips) {
+                startActivity(new Intent(this, TripSelectorActivity.class));
+                finish();
+                return true;
+            }
+            return id == R.id.nav_account;
         });
     }
 }
