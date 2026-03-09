@@ -8,8 +8,10 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -27,9 +29,8 @@ public class ExpenseViewerActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_expense_viewer);
-        // Inside onCreate, before setContentView
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+        setContentView(R.layout.activity_expense_viewer);
 
         expenseIndex = getIntent().getIntExtra("expense_index", -1);
         if (expenseIndex == -1 || Heart.currentTrip == null || expenseIndex >= Heart.currentTrip.expenses.size()) {
@@ -48,6 +49,7 @@ public class ExpenseViewerActivity extends AppCompatActivity {
         TextView tvPayer = findViewById(R.id.tvViewPayer);
         RecyclerView rvSplit = findViewById(R.id.rvSplitDetails);
         ImageButton btnEdit = findViewById(R.id.btnEditExpense);
+        ImageButton btnDelete = findViewById(R.id.btnDeleteExpense);
 
         tvTitle.setText(expense.name);
         tvAmount.setText(String.format("₹ %.2f", expense.amount));
@@ -63,12 +65,29 @@ public class ExpenseViewerActivity extends AppCompatActivity {
             intent.putExtra("expense_index", expenseIndex);
             startActivity(intent);
         });
+
+        btnDelete.setOnClickListener(v -> {
+            new AlertDialog.Builder(this)
+                .setTitle("Delete Expense")
+                .setMessage("Are you sure you want to remove this expense?")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    Brain brain = new Brain();
+                    brain.removeExpense(this, expenseIndex);
+                    Toast.makeText(this, "Expense removed", Toast.LENGTH_SHORT).show();
+                    finish();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+        });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        // Refresh UI if edited
+        if (expenseIndex >= Heart.currentTrip.expenses.size()) {
+            finish();
+            return;
+        }
         setupUI();
     }
 

@@ -39,9 +39,26 @@ public class Brain {
         }
     }
 
+    public void removeExpense(Context context, int index) {
+        if (expenseList != null && index >= 0 && index < expenseList.size()) {
+            Expense removed = expenseList.remove(index);
+            Heart.saveTrips(context);
+            calculate();
+            
+            // Remove from cloud
+            if (Heart.currentTrip != null && Heart.currentTrip.tripID != null) {
+                FirebaseDatabase.getInstance(MainActivity.DB_URL).getReference("trips")
+                        .child(Heart.currentTrip.tripID)
+                        .child("expenses")
+                        .child(String.valueOf(removed.expenseStamp))
+                        .removeValue();
+            }
+        }
+    }
+
     private void pushExpenseToCloud(Expense expense) {
         if (Heart.currentTrip == null || Heart.currentTrip.tripID == null) return;
-        DatabaseReference ref = FirebaseDatabase.getInstance().getReference("trips")
+        DatabaseReference ref = FirebaseDatabase.getInstance(MainActivity.DB_URL).getReference("trips")
                 .child(Heart.currentTrip.tripID)
                 .child("expenses")
                 .child(String.valueOf(expense.expenseStamp));
