@@ -12,6 +12,7 @@ public class Trip implements Serializable {
     public String startDate;
     public String endDate;
     public String tripID; // Cloud unique ID
+    public String icon; // Name of the icon resource
     public List<String> participants;
     public List<Expense> expenses;
 
@@ -19,6 +20,7 @@ public class Trip implements Serializable {
         this.Name = name;
         this.Description = description;
         this.Creator = creator;
+        this.icon = "Default"; // Default icon
         this.participants = new ArrayList<>();
         this.expenses = new ArrayList<>();
         this.participants.add(creator);

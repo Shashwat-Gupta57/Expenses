@@ -6,6 +6,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -34,14 +35,20 @@ public class TripAdapter extends RecyclerView.Adapter<TripAdapter.TripViewHolder
         holder.tripName.setText(trip.Name);
         holder.tripDesc.setText(trip.Description);
         
-        String initials = getInitials(trip.Name);
-        holder.tripIcon.setText(initials);
-        
-        int color = getSoftColor(trip.Name);
+        if (trip.icon == null || trip.icon.equals("None") || trip.icon.equals("Default")) {
+            holder.tripIcon.setVisibility(View.GONE);
+            holder.tvTripInitials.setVisibility(View.VISIBLE);
+            holder.tvTripInitials.setText(getInitials(trip.Name));
+        } else {
+            holder.tvTripInitials.setVisibility(View.GONE);
+            holder.tripIcon.setVisibility(View.VISIBLE);
+            holder.tripIcon.setImageResource(IconManager.getIconResId(trip.icon));
+        }
+
         GradientDrawable shape = new GradientDrawable();
         shape.setShape(GradientDrawable.OVAL);
-        shape.setColor(color);
-        holder.tripIcon.setBackground(shape);
+        shape.setColor(getSoftColor(trip.Name));
+        holder.iconContainer.setBackground(shape);
 
         holder.itemView.setOnClickListener(v -> {
             Heart.currentTrip = trip; // Set current trip in Heart
@@ -56,13 +63,11 @@ public class TripAdapter extends RecyclerView.Adapter<TripAdapter.TripViewHolder
     }
 
     public static String getInitials(String name) {
-        if (name == null || name.isEmpty()) return "";
-        String[] words = name.trim().split("\\s+");
-        if (words.length >= 2) {
-            return (words[0].substring(0, 1) + words[1].substring(0, 1)).toUpperCase();
-        } else {
-            return words[0].substring(0, 1).toUpperCase();
-        }
+        if (name == null || name.isEmpty()) return "?";
+        StringBuilder initials = new StringBuilder();
+        String[] parts = name.split("\\s+");
+        for (String part : parts) if (!part.isEmpty()) initials.append(part.charAt(0));
+        return initials.toString().toUpperCase();
     }
 
     public static int getSoftColor(String seed) {
@@ -70,18 +75,20 @@ public class TripAdapter extends RecyclerView.Adapter<TripAdapter.TripViewHolder
         int r = (hash & 0xFF0000) >> 16;
         int g = (hash & 0x00FF00) >> 8;
         int b = (hash & 0x0000FF);
-        r = (r + 255) / 2;
-        g = (g + 255) / 2;
-        b = (b + 255) / 2;
+        r = (r + 255) / 2; g = (g + 255) / 2; b = (b + 255) / 2;
         return Color.rgb(r % 200 + 50, g % 200 + 50, b % 200 + 50);
     }
 
     static class TripViewHolder extends RecyclerView.ViewHolder {
-        TextView tripIcon, tripName, tripDesc;
+        ImageView tripIcon;
+        TextView tripName, tripDesc, tvTripInitials;
+        View iconContainer;
 
         public TripViewHolder(@NonNull View itemView) {
             super(itemView);
+            iconContainer = itemView.findViewById(R.id.iconContainer);
             tripIcon = itemView.findViewById(R.id.tripIcon);
+            tvTripInitials = itemView.findViewById(R.id.tvTripInitials);
             tripName = itemView.findViewById(R.id.tripName);
             tripDesc = itemView.findViewById(R.id.tripDesc);
         }

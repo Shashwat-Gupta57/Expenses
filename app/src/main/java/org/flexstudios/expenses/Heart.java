@@ -2,6 +2,8 @@ package org.flexstudios.expenses;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
+
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -9,7 +11,13 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
-import java.io.*;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -91,20 +99,15 @@ public class Heart {
                 if (metadata == null) return;
                 for (Trip t : trips) { if (tripID.equals(t.tripID)) return; }
 
-                String[] meta = metadata.split("\\|");
-                Trip trip = new Trip(meta[0], meta[1], meta[2]);
+                Trip trip = new Trip("", "", "");
+                EncodingManager.parseTripMetadata(trip, metadata);
                 trip.tripID = tripID;
                 
-                // Fetch Dates
                 trip.startDate = snapshot.child("startDate").getValue(String.class);
                 trip.endDate = snapshot.child("endDate").getValue(String.class);
                 
                 DataSnapshot pSnap = snapshot.child("participants");
-                if (pSnap.getValue() instanceof String) {
-                    for (String p : pSnap.getValue(String.class).split(",")) if (!trip.participants.contains(p)) trip.participants.add(p);
-                } else {
-                    for (DataSnapshot s : pSnap.getChildren()) if (!trip.participants.contains(s.getKey())) trip.participants.add(s.getKey());
-                }
+                for (DataSnapshot s : pSnap.getChildren()) if (!trip.participants.contains(s.getKey())) trip.participants.add(s.getKey());
                 
                 for (DataSnapshot exp : snapshot.child("expenses").getChildren()) {
                     Expense e = EncodingManager.deserializeExpense(exp.getValue(String.class));
@@ -131,6 +134,18 @@ public class Heart {
         userID = p.getString("userID", null);
         userEmail = p.getString("userEmail", null);
         userDisplayName = p.getString("userDisplayName", null);
+    }
+
+    public static void saveFCMToken(Context context, String token) {
+        if (userID == null || userID.isEmpty()) return;
+
+        DatabaseReference tokenRef = FirebaseDatabase.getInstance(MainActivity.DB_URL)
+                .getReference("users")
+                .child(userID)
+                .child("info")
+                .child("fcmToken");
+        tokenRef.setValue(token);
+        Log.d("Heart", "FCM Token saved to Firebase for user: " + userID);
     }
 
     public static void clearUserInfo(Context context) {

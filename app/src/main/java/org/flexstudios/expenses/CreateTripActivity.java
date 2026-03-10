@@ -10,6 +10,8 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -29,11 +31,11 @@ public class CreateTripActivity extends AppCompatActivity {
     private String endDateStr = "";
     private LinearLayout participantsContainer;
     private List<EditText> participantEditTexts = new ArrayList<>();
+    private String selectedIcon = "Default";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Inside onCreate, before setContentView
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         setContentView(R.layout.activity_create_trip);
 
@@ -44,6 +46,12 @@ public class CreateTripActivity extends AppCompatActivity {
         participantsContainer = findViewById(R.id.participantsContainer);
         Button btnAddMember = findViewById(R.id.btnAddMember);
         Button btnSaveTrip = findViewById(R.id.btnSaveTrip);
+        RecyclerView rvIcons = findViewById(R.id.rvIcons);
+
+        // Icon Picker
+        IconAdapter iconAdapter = new IconAdapter(selectedIcon, iconName -> selectedIcon = iconName);
+        rvIcons.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        rvIcons.setAdapter(iconAdapter);
 
         addMemberField();
 
@@ -110,6 +118,7 @@ public class CreateTripActivity extends AppCompatActivity {
         newTrip.startDate = startDateStr;
         newTrip.endDate = endDateStr;
         newTrip.participants = participants;
+        newTrip.icon = selectedIcon;
 
         uploadTripToCloud(newTrip);
     }
@@ -117,7 +126,7 @@ public class CreateTripActivity extends AppCompatActivity {
     private void uploadTripToCloud(Trip trip) {
         DatabaseReference db = FirebaseDatabase.getInstance(MainActivity.DB_URL).getReference();
         
-        String metadata = trip.Name + "|" + trip.Description + "|" + trip.Creator + "|" + System.currentTimeMillis();
+        String metadata = trip.Name + "|" + trip.Description + "|" + trip.Creator + "|" + System.currentTimeMillis() + "|" + trip.icon;
         Map<String, Boolean> partsMap = new HashMap<>();
         for (String p : trip.participants) partsMap.put(p, true);
 

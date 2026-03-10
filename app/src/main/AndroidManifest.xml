@@ -12,6 +12,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Expenses">
         <activity
+            android:name=".EditTripActivity"
+            android:exported="false"
+            android:label="Edit Trip" />
+        <activity
             android:name=".AccountActivity"
             android:exported="false"
             android:label="Account" />

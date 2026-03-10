@@ -1,5 +1,6 @@
 package org.flexstudios.expenses;
 
+import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -18,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 import java.util.Map;
 
@@ -29,11 +31,13 @@ public class AddExpenseActivity extends AppCompatActivity {
     private String payer;
     private ArrayList<String> selectedParticipants = new ArrayList<>();
     private String splitType = "EQUAL";
+    private long paidOnDate;
 
     private Button btnPayer, btnParticipants;
     private RecyclerView rvSplitInput;
     private SplitInputAdapter splitInputAdapter;
     private Brain brain;
+    private EditText etDate;
 
     private boolean editMode = false;
     private int expenseIndex = -1;
@@ -42,9 +46,9 @@ public class AddExpenseActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_add_expense);
-// Inside onCreate, before setContentView
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+        setContentView(R.layout.activity_add_expense);
+
         brain = new Brain();
         
         editMode = getIntent().getBooleanExtra("edit_mode", false);
@@ -52,6 +56,7 @@ public class AddExpenseActivity extends AppCompatActivity {
 
         EditText etDescription = findViewById(R.id.etDescription);
         EditText etAmount = findViewById(R.id.etAmount);
+        etDate = findViewById(R.id.etDate);
         btnPayer = findViewById(R.id.btnPayer);
         btnParticipants = findViewById(R.id.btnParticipants);
         rvSplitInput = findViewById(R.id.rvSplitInput);
@@ -63,21 +68,21 @@ public class AddExpenseActivity extends AppCompatActivity {
         if (editMode && expenseIndex != -1) {
             existingExpense = Heart.currentTrip.expenses.get(expenseIndex);
             payer = existingExpense.payer;
-            selectedParticipants = new ArrayList<>(existingExpense.participants.keySet());
+            selectedParticipants = new ArrayList<>(existingExpense.getParticipants().keySet());
+            paidOnDate = existingExpense.paidOn;
             etDescription.setText(existingExpense.name);
             etAmount.setText(String.valueOf(existingExpense.amount));
             ((TextView)findViewById(R.id.tvTitle)).setText("Edit expense");
             btnSave.setText("Update");
-            
-            // Note: For simplicity in editing complex splits, we default back to EQUAL 
-            // unless we want to implement logic to detect if it was EQUAL/UNEQUAL/PERCENT.
-            // For now, let's keep it as is.
         } else {
             payer = Heart.userID;
             selectedParticipants.addAll(Heart.currentTrip.participants);
+            paidOnDate = System.currentTimeMillis();
         }
 
         updateUI();
+
+        etDate.setOnClickListener(v -> showDatePicker());
 
         btnPayer.setOnClickListener(v -> {
             Intent intent = new Intent(this, UserSelectorActivity.class);
@@ -116,6 +121,7 @@ public class AddExpenseActivity extends AppCompatActivity {
             double totalAmt = Double.parseDouble(amtStr);
             long stamp = editMode ? existingExpense.expenseStamp : System.currentTimeMillis();
             Expense expense = new Expense(stamp, desc, "", payer, totalAmt);
+            expense.paidOn = paidOnDate;
 
             if (selectedParticipants.isEmpty()) {
                 Toast.makeText(this, "Please select at least one participant", Toast.LENGTH_SHORT).show();
@@ -130,6 +136,23 @@ public class AddExpenseActivity extends AppCompatActivity {
                 validateAndSaveAdvanced(expense, totalAmt);
             }
         });
+    }
+
+    private void showDatePicker() {
+        final Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(paidOnDate);
+        int year = c.get(Calendar.YEAR);
+        int month = c.get(Calendar.MONTH);
+        int day = c.get(Calendar.DAY_OF_MONTH);
+
+        DatePickerDialog datePickerDialog = new DatePickerDialog(this,
+                (view, y, m, d) -> {
+                    Calendar selected = Calendar.getInstance();
+                    selected.set(y, m, d);
+                    paidOnDate = selected.getTimeInMillis();
+                    etDate.setText(CreateTripActivity.formatDateInWords(d + "/" + (m + 1) + "/" + y));
+                }, year, month, day);
+        datePickerDialog.show();
     }
 
     private void validateAndSaveAdvanced(Expense expense, double totalAmt) {
@@ -166,7 +189,7 @@ public class AddExpenseActivity extends AppCompatActivity {
                 .setTitle("Remaining balance")
                 .setMessage(String.format("₹ %.2f is remaining. Add this to %s (Payer)?", remainder, payer))
                 .setPositiveButton("Yes", (dialog, which) -> {
-                    double payerExisting = expense.participants.getOrDefault(payer, 0.0);
+                    double payerExisting = expense.getParticipants().getOrDefault(payer, 0.0);
                     expense.addParticipant(payer, payerExisting + remainder);
                     saveAndFinish(expense);
                 })
@@ -179,16 +202,64 @@ public class AddExpenseActivity extends AppCompatActivity {
 
     private void saveAndFinish(Expense expense) {
         if (editMode && expenseIndex != -1) {
-            Heart.currentTrip.expenses.set(expenseIndex, expense);
-            Heart.saveTrips(this);
+            generateEditComment(expense);
+            expense.comments = existingExpense.getComments();
+            brain.updateExpense(this, expenseIndex, expense);
         } else {
             brain.addExpense(this, expense);
         }
         finish();
     }
 
+    private void generateEditComment(Expense newExpense) {
+        StringBuilder changes = new StringBuilder("Updated expense:");
+        boolean changed = false;
+
+        if (!existingExpense.name.equals(newExpense.name)) {
+            changes.append("\n• Name: ").append(existingExpense.name).append(" → ").append(newExpense.name);
+            changed = true;
+        }
+        if (Math.abs(existingExpense.amount - newExpense.amount) > 0.01) {
+            changes.append(String.format("\n• Amount: ₹%.2f → ₹%.2f", existingExpense.amount, newExpense.amount));
+            changed = true;
+        }
+        if (!existingExpense.payer.equals(newExpense.payer)) {
+            changes.append("\n• Payer: ").append(existingExpense.payer).append(" → ").append(newExpense.payer);
+            changed = true;
+        }
+        
+        if (existingExpense.paidOn != newExpense.paidOn) {
+            Calendar c1 = Calendar.getInstance(); c1.setTimeInMillis(existingExpense.paidOn);
+            String d1 = c1.get(Calendar.DAY_OF_MONTH) + "/" + (c1.get(Calendar.MONTH) + 1) + "/" + c1.get(Calendar.YEAR);
+            Calendar c2 = Calendar.getInstance(); c2.setTimeInMillis(newExpense.paidOn);
+            String d2 = c2.get(Calendar.DAY_OF_MONTH) + "/" + (c2.get(Calendar.MONTH) + 1) + "/" + c2.get(Calendar.YEAR);
+            
+            changes.append("\n• Date: ").append(CreateTripActivity.formatDateInWords(d1))
+                   .append(" → ").append(CreateTripActivity.formatDateInWords(d2));
+            changed = true;
+        }
+
+        // Simple participant change detection
+        if (!existingExpense.getParticipants().keySet().equals(newExpense.getParticipants().keySet())) {
+            changes.append("\n• Participants changed");
+            changed = true;
+        }
+
+        if (changed) {
+            existingExpense.getComments().add(new Expense.Comment(
+                "System",
+                changes.toString(),
+                System.currentTimeMillis()
+            ));
+        }
+    }
+
     private void updateUI() {
-        btnPayer.setText(payer.equals(Heart.userID) ? "you" : payer);
+        btnPayer.setText(payer != null && payer.equals(Heart.userID) ? "you" : payer);
+        
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(paidOnDate);
+        etDate.setText(CreateTripActivity.formatDateInWords(cal.get(Calendar.DAY_OF_MONTH) + "/" + (cal.get(Calendar.MONTH) + 1) + "/" + cal.get(Calendar.YEAR)));
         
         String participantText;
         if (selectedParticipants.size() == Heart.currentTrip.participants.size()) {
