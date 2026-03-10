@@ -43,7 +43,6 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.database)
-    implementation(libs.firebase.messaging) // Added FCM
     implementation(libs.play.services.auth)
     
     // JSON Serialization
