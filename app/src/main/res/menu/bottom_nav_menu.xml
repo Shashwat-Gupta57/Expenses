@@ -2,10 +2,10 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/nav_trips"
-        android:icon="@android:drawable/ic_menu_myplaces"
+        android:icon="@drawable/ic_trip_plane"
         android:title="Trips" />
     <item
         android:id="@+id/nav_account"
-        android:icon="@android:drawable/ic_menu_manage"
+        android:icon="@drawable/ic_person"
         android:title="Account" />
 </menu>

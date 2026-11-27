@@ -1,20 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Base -->
-    <color name="background_dark">#121212</color>
-    <color name="surface_dark">#1E1E1E</color>
-    <color name="elevated_surface_dark">#232323</color>
+    <color name="md_primary">#82D5C8</color>
+    <color name="md_on_primary">#003731</color>
+    <color name="md_primary_container">#005048</color>
+    <color name="md_on_primary_container">#9EF2E3</color>
+    <color name="md_secondary">#B1CCC6</color>
+    <color name="md_on_secondary">#1C3531</color>
+    <color name="md_secondary_container">#334B47</color>
+    <color name="md_on_secondary_container">#CCE8E2</color>
+    <color name="md_tertiary">#FFB68C</color>
+    <color name="md_on_tertiary">#542200</color>
+    <color name="md_tertiary_container">#723600</color>
+    <color name="md_on_tertiary_container">#FFDBC9</color>
+    <color name="md_error">#FFB4AB</color>
+    <color name="md_on_error">#690005</color>
+    <color name="md_surface">#0E1513</color>
+    <color name="md_on_surface">#DDE4E1</color>
+    <color name="md_surface_variant">#3F4947</color>
+    <color name="md_on_surface_variant">#BEC9C6</color>
+    <color name="md_outline">#899390</color>
+    <color name="md_outline_variant">#3F4947</color>
+    <color name="md_surface_container_lowest">#090F0E</color>
+    <color name="md_surface_container_low">#161D1C</color>
+    <color name="md_surface_container">#1A2120</color>
+    <color name="md_surface_container_high">#252B2A</color>
+    <color name="md_surface_container_highest">#2F3635</color>
 
-    <!-- Accents -->
-    <color name="primary_dark">#8B7BFF</color>
-    <color name="accent_dark">#2BC4A7</color>
-
-    <!-- Text -->
-    <color name="primary_text_dark">#EDEDED</color>
-    <color name="secondary_text_dark">#B0B0B0</color>
-    <color name="disabled_text_dark">#808080</color>
-
-    <!-- Status -->
-    <color name="positive_dark">#4CAF50</color>
-    <color name="negative_dark">#FF6B6B</color>
+    <color name="positive">#7BDA92</color>
+    <color name="negative">#FFB4AB</color>
+    <color name="neutral">#899390</color>
 </resources>

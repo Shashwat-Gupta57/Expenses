@@ -16,9 +16,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorPrimary"
-            app:title="Settle Up"
-            app:titleTextColor="@android:color/white" />
+            app:title="Settle Up" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <TextView

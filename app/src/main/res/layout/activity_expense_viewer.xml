@@ -44,7 +44,7 @@
                         android:layout_width="48dp"
                         android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@android:drawable/ic_menu_edit"
+                        android:src="@drawable/ic_edit"
                         app:tint="?attr/colorOnSurface" />
 
                     <ImageButton
@@ -52,8 +52,8 @@
                         android:layout_width="48dp"
                         android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@android:drawable/ic_menu_delete"
-                        app:tint="#C62828" />
+                        android:src="@drawable/ic_delete"
+                        app:tint="?attr/colorError" />
                 </LinearLayout>
 
                 <TextView
@@ -151,7 +151,7 @@
         android:orientation="horizontal"
         android:padding="12dp"
         android:background="?attr/colorSurface"
-        android:elevation="8dp"
+        android:gravity="center_vertical"
         app:layout_constraintBottom_toBottomOf="parent">
 
         <EditText
@@ -160,7 +160,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:hint="Add a comment..."
-            android:background="@android:color/transparent"
+            android:background="@drawable/bg_comment_input"
             android:padding="12dp"
             android:textSize="14sp" />
 
@@ -169,7 +169,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_menu_send"
+            android:src="@drawable/ic_send"
             app:tint="?attr/colorPrimary" />
     </LinearLayout>
 

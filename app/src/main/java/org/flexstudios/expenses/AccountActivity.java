@@ -9,6 +9,8 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 
+import com.google.android.material.button.MaterialButtonToggleGroup;
+
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInClient;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
@@ -21,8 +23,6 @@ public class AccountActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_account);
-        // Inside onCreate, before setContentView
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
 
         TextView tvIcon = findViewById(R.id.tvProfileIcon);
         TextView tvName = findViewById(R.id.tvProfileName);
@@ -36,10 +36,22 @@ public class AccountActivity extends AppCompatActivity {
 
         String initials = TripAdapter.getInitials(Heart.userDisplayName != null ? Heart.userDisplayName : Heart.userID);
         tvIcon.setText(initials);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setShape(GradientDrawable.OVAL);
-        shape.setColor(TripAdapter.getSoftColor(Heart.userID));
-        tvIcon.setBackground(shape);
+        tvIcon.setBackground(TripAdapter.circle(TripAdapter.getSoftColor(Heart.userID)));
+
+        ((TextView) findViewById(R.id.tvVersion)).setText("Version " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")");
+        findViewById(R.id.btnCheckUpdates).setOnClickListener(v -> UpdateChecker.check(this, true));
+
+        MaterialButtonToggleGroup themeGroup = findViewById(R.id.toggleTheme);
+        int mode = AppCompatDelegate.getDefaultNightMode();
+        themeGroup.check(mode == AppCompatDelegate.MODE_NIGHT_NO ? R.id.btnThemeLight
+                : mode == AppCompatDelegate.MODE_NIGHT_YES ? R.id.btnThemeDark : R.id.btnThemeSystem);
+        themeGroup.addOnButtonCheckedListener((g, id, checked) -> {
+            if (!checked) return;
+            int m = id == R.id.btnThemeLight ? AppCompatDelegate.MODE_NIGHT_NO
+                    : id == R.id.btnThemeDark ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+            getSharedPreferences("UserPrefs", MODE_PRIVATE).edit().putInt(ExpensesApp.PREF_THEME, m).apply();
+            AppCompatDelegate.setDefaultNightMode(m);
+        });
 
         btnSignOut.setOnClickListener(v -> {
             FirebaseAuth.getInstance().signOut();
@@ -62,9 +74,9 @@ public class AccountActivity extends AppCompatActivity {
         bottomNav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_trips) {
-                startActivity(new Intent(this, TripSelectorActivity.class));
-                finish();
-                return true;
+                finish(); // trip list is already underneath; starting a new one stacked duplicates
+                overridePendingTransition(0, 0);
+                return false;
             }
             return id == R.id.nav_account;
         });

@@ -3,10 +3,8 @@
     android:id="@+id/tvMonthHeader"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingHorizontal="16dp"
-    android:paddingTop="24dp"
-    android:paddingBottom="8dp"
-    android:textSize="14sp"
-    android:textStyle="bold"
-    android:textColor="?attr/colorOnSurfaceVariant"
-    android:textAllCaps="false" />
+    android:paddingHorizontal="20dp"
+    android:paddingTop="20dp"
+    android:paddingBottom="6dp"
+    android:textAppearance="?attr/textAppearanceTitleSmall"
+    android:textColor="?attr/colorPrimary" />

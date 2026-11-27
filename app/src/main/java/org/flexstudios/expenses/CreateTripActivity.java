@@ -9,7 +9,6 @@ import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -36,7 +35,6 @@ public class CreateTripActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         setContentView(R.layout.activity_create_trip);
 
         EditText tripNameEditText = findViewById(R.id.tripNameEditText);
@@ -126,7 +124,7 @@ public class CreateTripActivity extends AppCompatActivity {
     private void uploadTripToCloud(Trip trip) {
         DatabaseReference db = FirebaseDatabase.getInstance(MainActivity.DB_URL).getReference();
         
-        String metadata = trip.Name + "|" + trip.Description + "|" + trip.Creator + "|" + System.currentTimeMillis() + "|" + trip.icon;
+        String metadata = EncodingManager.serializeTripMetadata(trip);
         Map<String, Boolean> partsMap = new HashMap<>();
         for (String p : trip.participants) partsMap.put(p, true);
 

@@ -48,7 +48,7 @@
             android:id="@+id/ivArrow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:src="@android:drawable/arrow_down_float"
+            android:src="@drawable/ic_expand_more"
             app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 

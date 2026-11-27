@@ -8,7 +8,6 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -27,8 +26,6 @@ public class SettleUpActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settle_up);
-// Inside onCreate, before setContentView
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         if (Heart.currentTrip == null) {
             finish();
             return;
@@ -86,9 +83,9 @@ public class SettleUpActivity extends AppCompatActivity {
 
     private void showSettleConfirmation(String person, double amount) {
         final double absAmount = Math.abs(amount);
-        new AlertDialog.Builder(this)
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle("Confirm Settlement")
-                .setMessage(String.format("You are settling ₹%.2f with %s. This will virtually transfer the money. Continue?", absAmount, person))
+                .setMessage("Record that you paid " + person + " " + TripAdapter.money(absAmount) + "?")
                 .setPositiveButton("Yes, Settle", (dialog, which) -> {
                     performSettle(person, absAmount);
                 })
@@ -100,7 +97,7 @@ public class SettleUpActivity extends AppCompatActivity {
         Expense settlement = new Expense(
                 System.currentTimeMillis(),
                 "Settled with " + recipient,
-                "Settle Up Payment",
+                Expense.DESC_SETTLE,
                 Heart.userID,
                 amount
         );

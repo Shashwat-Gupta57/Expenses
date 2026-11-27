@@ -14,7 +14,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -34,7 +33,6 @@ public class ExpenseViewerActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         setContentView(R.layout.activity_expense_viewer);
 
         expenseStamp = getIntent().getLongExtra("expense_stamp", -1);
@@ -72,7 +70,7 @@ public class ExpenseViewerActivity extends AppCompatActivity {
         etComment = findViewById(R.id.etComment);
 
         tvTitle.setText(expense.name);
-        tvAmount.setText(String.format("₹ %.2f", expense.amount));
+        tvAmount.setText(TripAdapter.money(expense.amount));
         
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(expense.paidOn);
@@ -89,21 +87,18 @@ public class ExpenseViewerActivity extends AppCompatActivity {
         rvComments.setAdapter(commentsAdapter);
 
         btnEdit.setOnClickListener(v -> {
-            int currentIdx = Heart.currentTrip.expenses.indexOf(expense);
             Intent intent = new Intent(this, AddExpenseActivity.class);
             intent.putExtra("edit_mode", true);
-            intent.putExtra("expense_index", currentIdx);
+            intent.putExtra("expense_stamp", expense.expenseStamp);
             startActivity(intent);
         });
 
         btnDelete.setOnClickListener(v -> {
-            new AlertDialog.Builder(this)
-                .setTitle("Delete Expense")
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Delete expense?")
                 .setMessage("Are you sure you want to remove this expense?")
                 .setPositiveButton("Delete", (dialog, which) -> {
-                    int currentIdx = Heart.currentTrip.expenses.indexOf(expense);
-                    Brain brain = new Brain();
-                    brain.removeExpense(this, currentIdx);
+                    new Brain().removeExpense(this, expense.expenseStamp);
                     Toast.makeText(this, "Expense removed", Toast.LENGTH_SHORT).show();
                     finish();
                 })
@@ -127,13 +122,10 @@ public class ExpenseViewerActivity extends AppCompatActivity {
         );
         expense.getComments().add(newComment);
         
-        int currentIdx = Heart.currentTrip.expenses.indexOf(expense);
-        Brain brain = new Brain();
-        brain.updateExpense(this, currentIdx, expense);
+        new Brain().updateExpense(this, expense);
         
         commentsAdapter.notifyItemInserted(expense.getComments().size() - 1);
         etComment.setText("");
-        Toast.makeText(this, "Comment added", Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -160,9 +152,10 @@ public class ExpenseViewerActivity extends AppCompatActivity {
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             Map.Entry<String, Double> entry = data.get(position);
             holder.tvName.setText(entry.getKey());
-            holder.etValue.setText(String.format("%.2f", entry.getValue()));
+            holder.etValue.setText(TripAdapter.money(entry.getValue()));
             holder.etValue.setEnabled(false);
-            holder.tvUnit.setText("₹");
+            holder.etValue.setBackground(null);
+            holder.tvUnit.setText("");
         }
 
         @Override

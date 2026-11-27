@@ -12,7 +12,6 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -40,19 +39,17 @@ public class AddExpenseActivity extends AppCompatActivity {
     private EditText etDate;
 
     private boolean editMode = false;
-    private int expenseIndex = -1;
     private Expense existingExpense;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         setContentView(R.layout.activity_add_expense);
 
         brain = new Brain();
         
         editMode = getIntent().getBooleanExtra("edit_mode", false);
-        expenseIndex = getIntent().getIntExtra("expense_index", -1);
+        long editStamp = getIntent().getLongExtra("expense_stamp", -1);
 
         EditText etDescription = findViewById(R.id.etDescription);
         EditText etAmount = findViewById(R.id.etAmount);
@@ -65,13 +62,16 @@ public class AddExpenseActivity extends AppCompatActivity {
 
         rvSplitInput.setLayoutManager(new LinearLayoutManager(this));
 
-        if (editMode && expenseIndex != -1) {
-            existingExpense = Heart.currentTrip.expenses.get(expenseIndex);
+        if (editMode) {
+            for (Expense e : Heart.currentTrip.expenses) if (e.expenseStamp == editStamp) existingExpense = e;
+            if (existingExpense == null) { finish(); return; } // deleted elsewhere meanwhile
+        }
+        if (existingExpense != null) {
             payer = existingExpense.payer;
             selectedParticipants = new ArrayList<>(existingExpense.getParticipants().keySet());
             paidOnDate = existingExpense.paidOn;
             etDescription.setText(existingExpense.name);
-            etAmount.setText(String.valueOf(existingExpense.amount));
+            etAmount.setText(String.format(java.util.Locale.US, "%.2f", existingExpense.amount).replaceAll("\\.00$", ""));
             ((TextView)findViewById(R.id.tvTitle)).setText("Edit expense");
             btnSave.setText("Update");
         } else {
@@ -118,7 +118,11 @@ public class AddExpenseActivity extends AppCompatActivity {
                 return;
             }
 
-            double totalAmt = Double.parseDouble(amtStr);
+            double totalAmt = parseAmount(amtStr);
+            if (totalAmt <= 0) {
+                ((com.google.android.material.textfield.TextInputLayout) findViewById(R.id.tilAmount)).setError("Enter an amount above 0");
+                return;
+            }
             long stamp = editMode ? existingExpense.expenseStamp : System.currentTimeMillis();
             Expense expense = new Expense(stamp, desc, "", payer, totalAmt);
             expense.paidOn = paidOnDate;
@@ -201,14 +205,22 @@ public class AddExpenseActivity extends AppCompatActivity {
     }
 
     private void saveAndFinish(Expense expense) {
-        if (editMode && expenseIndex != -1) {
+        if (existingExpense != null) {
             generateEditComment(expense);
             expense.comments = existingExpense.getComments();
-            brain.updateExpense(this, expenseIndex, expense);
+            brain.updateExpense(this, expense);
         } else {
             brain.addExpense(this, expense);
         }
         finish();
+    }
+
+    /** Returns -1 for anything that isn't a plain positive number ("", ".", "1,000"). */
+    static double parseAmount(String s) {
+        try {
+            double v = Double.parseDouble(s.replace(",", ""));
+            return Double.isFinite(v) ? v : -1;
+        } catch (NumberFormatException e) { return -1; }
     }
 
     private void generateEditComment(Expense newExpense) {

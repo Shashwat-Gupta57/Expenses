@@ -1,0 +1,71 @@
+name: Release APK
+
+# Bump versionCode + versionName in versions.json and push to master: this builds a signed APK
+# and publishes it as GitHub release "v<versionName>" with asset Expenses.apk, which the app downloads.
+on:
+  push:
+    branches: [master]
+    paths: [versions.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: v
+        run: |
+          name=$(jq -r .versionName versions.json)
+          code=$(jq -r .versionCode versions.json)
+          [[ "$name" =~ ^[0-9A-Za-z.-]+$ && "$code" =~ ^[0-9]+$ ]] || { echo "::error::versions.json needs numeric versionCode and a plain versionName"; exit 1; }
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          if gh release view "v$name" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Already released
+        if: steps.v.outputs.exists == 'true'
+        run: echo "v${{ steps.v.outputs.name }} already exists, nothing to do."
+
+      - uses: actions/setup-java@v4
+        if: steps.v.outputs.exists != 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.v.outputs.exists != 'true'
+
+      - name: Decode signing key
+        if: steps.v.outputs.exists != 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::Add the KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD repo secrets"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+
+      - name: Test and build signed APK
+        if: steps.v.outputs.exists != 'true'
+        env:
+          SIGNING_STORE_FILE: ${{ runner.temp }}/release.jks
+          SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
+
+      - name: Publish release
+        if: steps.v.outputs.exists != 'true'
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk Expenses.apk
+          gh release create "v${{ steps.v.outputs.name }}" Expenses.apk \
+            --title "Expenses v${{ steps.v.outputs.name }}" \
+            --notes "$(jq -r '.notes // ""' versions.json)"

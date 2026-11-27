@@ -9,7 +9,6 @@ import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 
 import java.util.ArrayList;
 
@@ -27,8 +26,6 @@ public class MoneyTransferActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_money_transfer);
-// Inside onCreate, before setContentView
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         isSettleUp = getIntent().getBooleanExtra("is_settle_up", false);
         if (isSettleUp) {
             ((TextView)findViewById(R.id.tvTitle)).setText("Settle Up");
@@ -63,14 +60,18 @@ public class MoneyTransferActivity extends AppCompatActivity {
                 return;
             }
 
-            double amount = Double.parseDouble(amtStr);
+            double amount = AddExpenseActivity.parseAmount(amtStr);
+            if (amount <= 0) {
+                Toast.makeText(this, "Enter an amount above 0", Toast.LENGTH_SHORT).show();
+                return;
+            }
             
             // Minimal change implementation: Register as a special expense
             // A paid to B -> Payer: A, Participant: B (only)
             Expense transferExpense = new Expense(
                     System.currentTimeMillis(),
                     sender + " paid " + recipient,
-                    "Money Transfer",
+                    Expense.DESC_TRANSFER,
                     sender,
                     amount
             );

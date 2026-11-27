@@ -12,7 +12,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -27,8 +26,6 @@ public class BalancesActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Inside onCreate, before setContentView
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         setContentView(R.layout.activity_balances);
 
         if (Heart.currentTrip == null) {
@@ -42,6 +39,25 @@ public class BalancesActivity extends AppCompatActivity {
         RecyclerView rvBalances = findViewById(R.id.rvBalances);
         rvBalances.setLayoutManager(new LinearLayoutManager(this));
         rvBalances.setAdapter(new BalancesAdapter(Heart.currentTrip.participants));
+
+        LinearLayout llSuggested = findViewById(R.id.llSuggested);
+        List<Brain.Transfer> plan = Brain.simplify(brain.netBalances());
+        if (plan.isEmpty()) {
+            TextView tv = new TextView(this);
+            tv.setText("Everyone is settled up 🎉");
+            llSuggested.addView(tv);
+        }
+        for (Brain.Transfer t : plan) {
+            TextView tv = new TextView(this);
+            tv.setText(name(t.from) + " → " + name(t.to) + "   " + TripAdapter.money(t.amount));
+            tv.setTextSize(15);
+            tv.setPadding(0, 6, 0, 6);
+            llSuggested.addView(tv);
+        }
+    }
+
+    private static String name(String user) {
+        return user.equals(Heart.userID) ? "You" : user;
     }
 
     private class BalancesAdapter extends RecyclerView.Adapter<BalancesAdapter.ViewHolder> {
@@ -65,12 +81,8 @@ public class BalancesActivity extends AppCompatActivity {
             String member = members.get(position);
             holder.tvName.setText(member.equals(Heart.userID) ? "You" : member);
             
-            String initials = TripAdapter.getInitials(member);
-            holder.tvIcon.setText(initials);
-            GradientDrawable shape = new GradientDrawable();
-            shape.setShape(GradientDrawable.OVAL);
-            shape.setColor(TripAdapter.getSoftColor(member));
-            holder.tvIcon.setBackground(shape);
+            holder.tvIcon.setText(TripAdapter.getInitials(member));
+            holder.tvIcon.setBackground(TripAdapter.circle(TripAdapter.getSoftColor(member)));
 
             List<Brain.BalanceEntry> pov = brain.getPOVBalances(member);
             double total = 0;
@@ -80,31 +92,26 @@ public class BalancesActivity extends AppCompatActivity {
                 total += entry.amount;
                 TextView tv = new TextView(BalancesActivity.this);
                 String detailText = entry.amount > 0 
-                        ? String.format("• %s owes %s ₹%.2f", entry.otherUser, (member.equals(Heart.userID) ? "you" : member), entry.amount)
-                        : String.format("• %s owes %s ₹%.2f", (member.equals(Heart.userID) ? "You" : member), entry.otherUser, Math.abs(entry.amount));
+                        ? "• " + name(entry.otherUser) + " owes " + (member.equals(Heart.userID) ? "you" : member) + " " + TripAdapter.money(entry.amount)
+                        : "• " + name(member) + " owes " + (entry.otherUser.equals(Heart.userID) ? "you" : entry.otherUser) + " " + TripAdapter.money(Math.abs(entry.amount));
                 tv.setText(detailText);
                 tv.setPadding(16, 4, 16, 4);
                 tv.setTextSize(13);
                 holder.llDetails.addView(tv);
             }
 
-            if (total > 0) {
-                holder.tvStatus.setText(String.format("gets back ₹%.2f", total));
-                holder.tvStatus.setTextColor(Color.parseColor("#2E7D32"));
-            } else if (total < 0) {
-                holder.tvStatus.setText(String.format("owes ₹%.2f", Math.abs(total)));
-                holder.tvStatus.setTextColor(Color.parseColor("#C62828"));
-            } else {
-                holder.tvStatus.setText("settled up");
-                holder.tvStatus.setTextColor(Color.GRAY);
-            }
+            holder.tvStatus.setText(Math.abs(total) < 0.01 ? "settled up"
+                    : total > 0 ? "gets back " + TripAdapter.money(total) : "owes " + TripAdapter.money(Math.abs(total)));
+            holder.tvStatus.setTextColor(TripAdapter.balanceColor(BalancesActivity.this, total));
 
             holder.llDetails.setVisibility(expandedStates[position] ? View.VISIBLE : View.GONE);
             holder.ivArrow.setRotation(expandedStates[position] ? 180 : 0);
 
             holder.itemView.setOnClickListener(v -> {
-                expandedStates[position] = !expandedStates[position];
-                notifyItemChanged(position);
+                int p = holder.getAdapterPosition();
+                if (p == RecyclerView.NO_POSITION) return;
+                expandedStates[p] = !expandedStates[p];
+                notifyItemChanged(p);
             });
         }
 

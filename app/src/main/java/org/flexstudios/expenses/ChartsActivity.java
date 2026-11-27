@@ -6,7 +6,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 
 import com.github.mikephil.charting.charts.BarChart;
 import com.github.mikephil.charting.charts.PieChart;
@@ -34,12 +33,11 @@ public class ChartsActivity extends AppCompatActivity {
     private PieChart pieChart;
     private BarChart barChart;
     private LinearLayout llPaymentText;
+    private int onSurface;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Inside onCreate, before setContentView
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         setContentView(R.layout.activity_charts);
 
         if (Heart.currentTrip == null) {
@@ -50,6 +48,7 @@ public class ChartsActivity extends AppCompatActivity {
         pieChart = findViewById(R.id.pieChart);
         barChart = findViewById(R.id.barChart);
         llPaymentText = findViewById(R.id.llPaymentText);
+        onSurface = com.google.android.material.color.MaterialColors.getColor(pieChart, com.google.android.material.R.attr.colorOnSurface);
 
         setupPieChart();
         setupBarChart();
@@ -58,6 +57,7 @@ public class ChartsActivity extends AppCompatActivity {
     private void setupPieChart() {
         Map<String, Double> payerTotals = new HashMap<>();
         for (Expense expense : Heart.currentTrip.expenses) {
+            if (expense.isTransfer()) continue; // payments between friends aren't spending
             payerTotals.put(expense.payer, payerTotals.getOrDefault(expense.payer, 0.0) + expense.amount);
         }
 
@@ -69,19 +69,24 @@ public class ChartsActivity extends AppCompatActivity {
             entries.add(new PieEntry(entry.getValue().floatValue(), name));
 
             TextView tv = new TextView(this);
-            tv.setText(String.format("%s paid ₹%.2f", name, entry.getValue()));
+            tv.setText(name + " paid " + TripAdapter.money(entry.getValue()));
             tv.setPadding(0, 8, 0, 8);
-            tv.setTextColor(getResources().getColor(android.R.color.black));
+            tv.setTextColor(onSurface);
             llPaymentText.addView(tv);
         }
 
         PieDataSet dataSet = new PieDataSet(entries, "");
         dataSet.setColors(ColorTemplate.MATERIAL_COLORS);
-        dataSet.setValueTextColor(Color.BLACK);
+        dataSet.setValueTextColor(Color.WHITE);
         dataSet.setValueTextSize(12f);
 
         PieData data = new PieData(dataSet);
         pieChart.setData(data);
+        pieChart.setHoleColor(Color.TRANSPARENT);
+        pieChart.setCenterTextColor(onSurface);
+        pieChart.getLegend().setTextColor(onSurface);
+        pieChart.setEntryLabelColor(Color.WHITE);
+        if (entries.isEmpty()) { pieChart.setNoDataText("No spending yet"); pieChart.clear(); }
         pieChart.getDescription().setEnabled(false);
         pieChart.setCenterText("Total Payments");
         pieChart.animateY(1000);
@@ -89,21 +94,28 @@ public class ChartsActivity extends AppCompatActivity {
     }
 
     private void setupBarChart() {
-        TreeMap<String, Map<String, Double>> dailyData = new TreeMap<>();
+        // Keyed by the day's start time so days sort chronologically (a "dd/MM" string key sorted 02/04 before 15/03).
+        TreeMap<Long, Map<String, Double>> dailyData = new TreeMap<>();
         SimpleDateFormat sdf = new SimpleDateFormat("dd/MM", Locale.getDefault());
 
         for (Expense expense : Heart.currentTrip.expenses) {
-            String dateKey = sdf.format(new Date(expense.expenseStamp));
-            Map<String, Double> payersOnDay = dailyData.computeIfAbsent(dateKey, k -> new HashMap<>());
+            if (expense.isTransfer()) continue;
+            java.util.Calendar c = java.util.Calendar.getInstance();
+            c.setTimeInMillis(expense.paidOn != 0 ? expense.paidOn : expense.expenseStamp);
+            c.set(java.util.Calendar.HOUR_OF_DAY, 0); c.set(java.util.Calendar.MINUTE, 0);
+            c.set(java.util.Calendar.SECOND, 0); c.set(java.util.Calendar.MILLISECOND, 0);
+            Map<String, Double> payersOnDay = dailyData.computeIfAbsent(c.getTimeInMillis(), k -> new HashMap<>());
             payersOnDay.put(expense.payer, payersOnDay.getOrDefault(expense.payer, 0.0) + expense.amount);
         }
 
-        List<String> dates = new ArrayList<>(dailyData.keySet());
+        List<Long> days = new ArrayList<>(dailyData.keySet());
+        List<String> dates = new ArrayList<>();
+        for (Long d : days) dates.add(sdf.format(new Date(d)));
         List<String> allParticipants = Heart.currentTrip.participants;
         List<BarEntry> entries = new ArrayList<>();
 
         for (int i = 0; i < dates.size(); i++) {
-            Map<String, Double> payersOnDay = dailyData.get(dates.get(i));
+            Map<String, Double> payersOnDay = dailyData.get(days.get(i));
             float[] values = new float[allParticipants.size()];
             for (int j = 0; j < allParticipants.size(); j++) {
                 values[j] = payersOnDay.getOrDefault(allParticipants.get(j), 0.0).floatValue();
@@ -130,6 +142,12 @@ public class ChartsActivity extends AppCompatActivity {
         xAxis.setCenterAxisLabels(false);
 
         barChart.getDescription().setEnabled(false);
+        xAxis.setTextColor(onSurface);
+        barChart.getAxisLeft().setTextColor(onSurface);
+        barChart.getAxisRight().setEnabled(false);
+        barChart.getLegend().setTextColor(onSurface);
+        data.setValueTextColor(onSurface);
+        if (entries.isEmpty()) { barChart.setNoDataText("No spending yet"); barChart.clear(); }
         barChart.setFitBars(true);
         barChart.animateY(1000);
         barChart.invalidate();

@@ -17,7 +17,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -42,7 +41,6 @@ public class EditTripActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         setContentView(R.layout.activity_edit_trip);
 
         if (Heart.currentTrip == null) { finish(); return; }
@@ -115,8 +113,9 @@ public class EditTripActivity extends AppCompatActivity {
         DatabaseReference tripRef = FirebaseDatabase.getInstance(MainActivity.DB_URL).getReference("trips").child(Heart.currentTrip.tripID);
         
         Map<String, Object> updates = new HashMap<>();
-        String metadata = name + "|" + desc + "|" + Heart.currentTrip.Creator + "|" + System.currentTimeMillis() + "|" + selectedIcon;
-        updates.put("metadata", metadata);
+        Trip draft = new Trip(name, desc, Heart.currentTrip.Creator);
+        draft.icon = selectedIcon;
+        updates.put("metadata", EncodingManager.serializeTripMetadata(draft));
         updates.put("startDate", startDate);
         updates.put("endDate", endDate);
 
@@ -192,7 +191,7 @@ public class EditTripActivity extends AppCompatActivity {
                 e.getParticipants().put(successor, existingShare + amount);
                 changed = true;
             }
-            if (changed) brain.updateExpense(this, i, e);
+            if (changed) brain.updateExpense(this, e);
         }
         performRemoval(member, pos);
     }
@@ -202,7 +201,7 @@ public class EditTripActivity extends AppCompatActivity {
         syncMembersToCloud();
         FirebaseDatabase.getInstance(MainActivity.DB_URL).getReference("users").child(member).child("ti").child(Heart.currentTrip.tripID).removeValue();
         Heart.saveTrips(this);
-        adapter.notifyItemRemoved(pos);
+        adapter.notifyDataSetChanged(); // positions captured by row click listeners must be rebound
     }
 
     interface OnDateSelectedListener { void onDateSelected(String date); }
@@ -216,7 +215,7 @@ public class EditTripActivity extends AppCompatActivity {
         @Override public void onBindViewHolder(@NonNull ViewHolder h, int pos) {
             String m = members.get(pos); h.tvName.setText(m); h.tvIcon.setText(TripAdapter.getInitials(m));
             GradientDrawable s = new GradientDrawable(); s.setShape(GradientDrawable.OVAL); s.setColor(TripAdapter.getSoftColor(m)); h.tvIcon.setBackground(s);
-            h.btnAction.setVisibility(View.VISIBLE); h.btnAction.setImageResource(android.R.drawable.ic_menu_delete);
+            h.btnAction.setVisibility(View.VISIBLE); h.btnAction.setImageResource(R.drawable.ic_delete);
             h.btnAction.setOnClickListener(v -> listener.onRemoveClick(m, pos));
         }
         @Override public int getItemCount() { return members.size(); }

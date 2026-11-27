@@ -77,16 +77,9 @@ public class UserAdapter extends RecyclerView.Adapter<UserAdapter.UserViewHolder
         if (balances != null && balances.containsKey(user)) {
             double bal = balances.get(user);
             holder.userBalance.setVisibility(View.VISIBLE);
-            if (bal > 0) {
-                holder.userBalance.setText(String.format("owes you ₹%.2f", bal));
-                holder.userBalance.setTextColor(Color.parseColor("#2E7D32"));
-            } else if (bal < 0) {
-                holder.userBalance.setText(String.format("you owe ₹%.2f", Math.abs(bal)));
-                holder.userBalance.setTextColor(Color.parseColor("#C62828"));
-            } else {
-                holder.userBalance.setText("settled up");
-                holder.userBalance.setTextColor(Color.GRAY);
-            }
+            holder.userBalance.setText(Math.abs(bal) < 0.01 ? "settled up"
+                    : bal > 0 ? "owes you " + TripAdapter.money(bal) : "you owe " + TripAdapter.money(Math.abs(bal)));
+            holder.userBalance.setTextColor(TripAdapter.balanceColor(holder.itemView.getContext(), bal));
         } else {
             holder.userBalance.setVisibility(View.GONE);
         }

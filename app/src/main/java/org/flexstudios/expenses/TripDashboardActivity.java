@@ -1,8 +1,7 @@
 package org.flexstudios.expenses;
 
 import android.content.Intent;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
+import androidx.core.graphics.ColorUtils;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
@@ -12,7 +11,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -29,7 +27,7 @@ public class TripDashboardActivity extends AppCompatActivity {
 
     private ExpenseAdapter expenseAdapter;
     private Brain brain;
-    private TextView tvOverallBalance, tvTripDescription, tvParticipantCount, tvTripDates, tvTripInitialsHeader;
+    private TextView tvOverallBalance, tvTripDescription, tvParticipantCount, tvTripDates, tvTripInitialsHeader, tvSpendSummary, tvEmpty;
     private LinearLayout llIndividualBalances;
     private DatabaseReference expenseRef, tripDetailsRef;
     private ChildEventListener expenseSyncListener;
@@ -40,7 +38,6 @@ public class TripDashboardActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_trip_dashboard);
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         if (Heart.currentTrip == null) { finish(); return; }
 
         brain = new Brain();
@@ -51,6 +48,8 @@ public class TripDashboardActivity extends AppCompatActivity {
         tvTripDescription = findViewById(R.id.tvTripDescription);
         ivIconHeader = findViewById(R.id.ivTripIconHeader);
         tvTripInitialsHeader = findViewById(R.id.tvTripInitialsHeader);
+        tvSpendSummary = findViewById(R.id.tvSpendSummary);
+        tvEmpty = findViewById(R.id.tvEmptyExpenses);
 
         setupExpensesList();
         setupRealtimeSync();
@@ -62,6 +61,7 @@ public class TripDashboardActivity extends AppCompatActivity {
         findViewById(R.id.btnSettleUp).setOnClickListener(v -> startActivity(new Intent(this, SettleUpActivity.class)));
         findViewById(R.id.btnCharts).setOnClickListener(v -> startActivity(new Intent(this, ChartsActivity.class)));
         findViewById(R.id.btnBalances).setOnClickListener(v -> startActivity(new Intent(this, BalancesActivity.class)));
+        findViewById(R.id.btnShare).setOnClickListener(v -> shareSummary());
     }
 
     private void setupRealtimeSync() {
@@ -124,15 +124,17 @@ public class TripDashboardActivity extends AppCompatActivity {
         if (expenseAdapter != null) {
             updateHeader();
             expenseAdapter.updateData(Heart.currentTrip.expenses);
+            tvEmpty.setVisibility(Heart.currentTrip.expenses.isEmpty() ? View.VISIBLE : View.GONE);
         }
     }
 
     private void updateHeader() {
         ((TextView)findViewById(R.id.tvTripNameLarge)).setText(Heart.currentTrip.Name);
         tvTripDescription.setText(Heart.currentTrip.Description);
+        tvTripDescription.setVisibility(Heart.currentTrip.Description == null || Heart.currentTrip.Description.isEmpty() ? View.GONE : View.VISIBLE);
         updateDateAndMemberCount();
         
-        if (Heart.currentTrip.icon == null || Heart.currentTrip.icon.equals("None")) {
+        if (Heart.currentTrip.icon == null || Heart.currentTrip.icon.equals("None") || Heart.currentTrip.icon.equals("Default")) {
             if (ivIconHeader != null) ivIconHeader.setVisibility(View.GONE);
             if (tvTripInitialsHeader != null) {
                 tvTripInitialsHeader.setVisibility(View.VISIBLE);
@@ -146,7 +148,8 @@ public class TripDashboardActivity extends AppCompatActivity {
             }
         }
 
-        findViewById(R.id.headerLayout).setBackgroundColor(TripAdapter.getSoftColor(Heart.currentTrip.Name));
+        // Low-alpha wash of the trip colour keeps theme text readable in light and dark mode.
+        findViewById(R.id.headerLayout).setBackgroundColor(ColorUtils.setAlphaComponent(TripAdapter.getSoftColor(Heart.currentTrip.Name), 0x40));
         updateBalanceSummary();
     }
 
@@ -166,15 +169,33 @@ public class TripDashboardActivity extends AppCompatActivity {
         for (Brain.BalanceEntry entry : povBalances) {
             totalBalance += entry.amount;
             TextView tv = new TextView(this);
-            tv.setText(entry.amount > 0 ? String.format("%s owes you ₹%.2f", entry.otherUser, entry.amount) 
-                    : String.format("You owe %s ₹%.2f", entry.otherUser, Math.abs(entry.amount)));
-            tv.setTextColor(entry.amount > 0 ? Color.parseColor("#2E7D32") : Color.parseColor("#C62828"));
+            tv.setText(entry.amount > 0 ? entry.otherUser + " owes you " + TripAdapter.money(entry.amount)
+                    : "You owe " + entry.otherUser + " " + TripAdapter.money(Math.abs(entry.amount)));
+            tv.setTextColor(TripAdapter.balanceColor(this, entry.amount));
             tv.setTextSize(14);
+            tv.setPadding(0, 4, 0, 4);
             llIndividualBalances.addView(tv);
         }
-        tvOverallBalance.setText(totalBalance == 0 ? "You are all settled up" 
-                : String.format(totalBalance > 0 ? "You are owed ₹%.2f overall" : "You owe ₹%.2f overall", Math.abs(totalBalance)));
-        tvOverallBalance.setTextColor(totalBalance == 0 ? Color.GRAY : (totalBalance > 0 ? Color.parseColor("#2E7D32") : Color.parseColor("#C62828")));
+        tvOverallBalance.setText(Math.abs(totalBalance) < 0.01 ? "You're all settled up"
+                : (totalBalance > 0 ? "You are owed " : "You owe ") + TripAdapter.money(Math.abs(totalBalance)));
+        tvOverallBalance.setTextColor(TripAdapter.balanceColor(this, totalBalance));
+        tvSpendSummary.setText("Trip total " + TripAdapter.money(brain.totalSpend())
+                + " · Your share " + TripAdapter.money(brain.shareOf(Heart.userID)));
+    }
+
+    private void shareSummary() {
+        brain.calculate();
+        StringBuilder sb = new StringBuilder(Heart.currentTrip.Name).append("\n")
+                .append("Total spent: ").append(TripAdapter.money(brain.totalSpend())).append("\n\n");
+        List<Brain.Transfer> plan = Brain.simplify(brain.netBalances());
+        if (plan.isEmpty()) sb.append("Everyone is settled up 🎉");
+        else {
+            sb.append("To settle up:\n");
+            for (Brain.Transfer t : plan) sb.append("• ").append(t.from).append(" pays ").append(t.to)
+                    .append(" ").append(TripAdapter.money(t.amount)).append("\n");
+        }
+        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, sb.toString().trim());
+        startActivity(Intent.createChooser(send, "Share trip summary"));
     }
 
     private void setupExpensesList() {

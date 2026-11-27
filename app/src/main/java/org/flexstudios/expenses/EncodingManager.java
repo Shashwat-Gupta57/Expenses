@@ -36,7 +36,9 @@ public class EncodingManager {
         }
         sb.append(commBuilder.toString()).append(FIELD_SEP);
         
-        sb.append(e.paidOn);
+        sb.append(e.paidOn).append(FIELD_SEP);
+        // Appended last so older app versions (which read only fields 0-6) keep working.
+        sb.append(e.description != null ? e.description : "");
 
         return sb.toString();
     }
@@ -48,8 +50,12 @@ public class EncodingManager {
 
         String name = fields[0];
         String payer = fields[1];
-        double amount = Double.parseDouble(fields[2]);
-        long stamp = Long.parseLong(fields[3]);
+        double amount;
+        long stamp;
+        try {
+            amount = Double.parseDouble(fields[2]);
+            stamp = Long.parseLong(fields[3]);
+        } catch (NumberFormatException ex) { return null; }
 
         Expense e = new Expense(stamp, name, "", payer, amount);
         
@@ -86,14 +92,21 @@ public class EncodingManager {
                 e.paidOn = Long.parseLong(fields[6]);
             } catch (NumberFormatException ignored) {}
         }
-        
+
+        if (fields.length > 7) e.description = fields[7];
+
         return e;
     }
 
     // New Trip Metadata logic
     public static String serializeTripMetadata(Trip trip) {
         // Format: Name|Description|Creator|Timestamp|Icon
-        return trip.Name + "|" + trip.Description + "|" + trip.Creator + "|" + System.currentTimeMillis() + "|" + (trip.icon != null ? trip.icon : "Default");
+        return clean(trip.Name) + "|" + clean(trip.Description) + "|" + trip.Creator + "|" + System.currentTimeMillis() + "|" + (trip.icon != null ? trip.icon : "Default");
+    }
+
+    // "|" is the metadata separator; one inside a name or description would shift every later field.
+    private static String clean(String s) {
+        return s == null ? "" : s.replace("|", "/");
     }
 
     public static void parseTripMetadata(Trip trip, String metadata) {

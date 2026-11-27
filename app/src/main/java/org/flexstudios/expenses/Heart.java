@@ -59,25 +59,18 @@ public class Heart {
         } catch (IOException e) { return new HashMap<>(); }
     }
 
-    public static void syncWithCloud(Context context, Runnable onComplete) {
-        if (userID == null) { if (onComplete != null) onComplete.run(); return; }
-        DatabaseReference userTripsRef = FirebaseDatabase.getInstance(MainActivity.DB_URL).getReference("users")
-                .child(userID.toLowerCase()).child("ti");
+    /**
+     * Reconciles local trips with the user's trip index (users/{id}/ti): drops trips the user
+     * was removed from and refreshes every listed trip from the cloud.
+     */
+    public static void syncWithCloud(Context context, DataSnapshot tripIndex, Runnable onComplete) {
+        Set<String> ids = new HashSet<>();
+        for (DataSnapshot s : tripIndex.getChildren()) if (s.getKey() != null) ids.add(s.getKey());
 
-        userTripsRef.addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(DataSnapshot snapshot) {
-                for (DataSnapshot tripSnap : snapshot.getChildren()) {
-                    String id = tripSnap.getKey();
-                    if (id == null) continue;
-                    boolean alreadyInList = false;
-                    for (Trip t : trips) { if (id.equals(t.tripID)) { alreadyInList = true; break; } }
-                    if (!alreadyInList && !currentlyFetching.contains(id)) fetchTripFromCloud(id, context, onComplete);
-                }
-                if (onComplete != null) onComplete.run();
-            }
-            @Override public void onCancelled(DatabaseError error) { if (onComplete != null) onComplete.run(); }
-        });
+        if (trips.removeIf(t -> t.tripID != null && !ids.contains(t.tripID))) saveTrips(context);
+        if (onComplete != null) onComplete.run();
+
+        for (String id : ids) if (!currentlyFetching.contains(id)) fetchTripFromCloud(id, context, onComplete);
     }
 
     private static void fetchTripFromCloud(String tripID, Context context, Runnable onComplete) {
@@ -89,28 +82,31 @@ public class Heart {
                 currentlyFetching.remove(tripID);
                 String metadata = snapshot.child("metadata").getValue(String.class);
                 if (metadata == null) return;
-                for (Trip t : trips) { if (tripID.equals(t.tripID)) return; }
 
-                String[] meta = metadata.split("\\|");
-                Trip trip = new Trip(meta[0], meta[1], meta[2]);
-                trip.tripID = tripID;
-                
-                // Fetch Dates
+                // Update in place: an open dashboard holds a reference to this Trip object.
+                Trip trip = null;
+                for (Trip t : trips) if (tripID.equals(t.tripID)) { trip = t; break; }
+                boolean isNew = trip == null;
+                if (isNew) { trip = new Trip("", "", ""); trip.tripID = tripID; }
+
+                EncodingManager.parseTripMetadata(trip, metadata);
                 trip.startDate = snapshot.child("startDate").getValue(String.class);
                 trip.endDate = snapshot.child("endDate").getValue(String.class);
-                
+
+                trip.participants.clear();
                 DataSnapshot pSnap = snapshot.child("participants");
                 if (pSnap.getValue() instanceof String) {
                     for (String p : pSnap.getValue(String.class).split(",")) if (!trip.participants.contains(p)) trip.participants.add(p);
                 } else {
                     for (DataSnapshot s : pSnap.getChildren()) if (!trip.participants.contains(s.getKey())) trip.participants.add(s.getKey());
                 }
-                
+
+                trip.expenses.clear();
                 for (DataSnapshot exp : snapshot.child("expenses").getChildren()) {
                     Expense e = EncodingManager.deserializeExpense(exp.getValue(String.class));
                     if (e != null) trip.expenses.add(e);
                 }
-                trips.add(trip);
+                if (isNew) trips.add(trip);
                 saveTrips(context);
                 if (onComplete != null) onComplete.run();
             }
@@ -136,6 +132,7 @@ public class Heart {
     public static void clearUserInfo(Context context) {
         userID = userEmail = userDisplayName = null;
         trips.clear();
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply();
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                .remove("userID").remove("userEmail").remove("userDisplayName").apply(); // keeps the theme choice
     }
 }

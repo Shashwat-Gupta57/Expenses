@@ -5,13 +5,8 @@ import android.os.Bundle;
 import android.util.Log;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
@@ -41,18 +36,16 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         Heart.loadUserInfo(this);
-        
-        EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_main);
-        // Inside onCreate, before setContentView
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
-
         mAuth = FirebaseAuth.getInstance();
+
+        // Already signed in on this device: open straight away (works offline) instead of waiting on a lookup.
+        if (mAuth.getCurrentUser() != null && Heart.userID != null) {
+            startActivity(new Intent(this, TripSelectorActivity.class));
+            finish();
+            return;
+        }
+
+        setContentView(R.layout.activity_main);
 
         GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
                 .requestIdToken(getString(R.string.default_web_client_id))
@@ -99,20 +92,25 @@ public class MainActivity extends AppCompatActivity {
                         FirebaseUser user = mAuth.getCurrentUser();
                         checkFirebaseForUser(user);
                     } else {
-                        Toast.makeText(MainActivity.this, "Authentication Failed.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(MainActivity.this, "Sign-in failed. Check your connection and try again.", Toast.LENGTH_SHORT).show();
                     }
                 });
     }
 
     private void checkFirebaseForUser(FirebaseUser user) {
-        if (user == null) return;
-        
+        if (user == null || user.getEmail() == null) return;
+
         String emailEncoded = user.getEmail().replace(".", ",");
         DatabaseReference mappingRef = FirebaseDatabase.getInstance(DB_URL).getReference("user_mapping");
         Query query = mappingRef.orderByChild("email").equalTo(emailEncoded);
         
         query.get().addOnCompleteListener(task -> {
-            if (task.isSuccessful() && task.getResult().exists()) {
+            if (!task.isSuccessful()) {
+                // Network failure is not "new user": don't send an existing user to pick a username.
+                Toast.makeText(this, "Couldn't reach the server. Try again.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (task.getResult().exists()) {
                 for (DataSnapshot child : task.getResult().getChildren()) {
                     Heart.userID = child.getKey();
                     break;

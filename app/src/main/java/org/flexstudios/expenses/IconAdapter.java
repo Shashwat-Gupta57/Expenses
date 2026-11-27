@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,22 +58,17 @@ public class IconAdapter extends RecyclerView.Adapter<IconAdapter.ViewHolder> {
             holder.ivIcon.setImageResource(resId);
         }
 
-        if (name.equals(selectedIcon)) {
-            holder.card.setStrokeWidth(4);
-            holder.card.setStrokeColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.primary));
-            holder.card.setCardBackgroundColor(Color.parseColor("#E0F2F1")); // Light teal tint
-            
-            int color = ContextCompat.getColor(holder.itemView.getContext(), R.color.primary);
-            holder.ivIcon.setImageTintList(ColorStateList.valueOf(color));
-            holder.tvIconText.setTextColor(color);
-        } else {
-            holder.card.setStrokeWidth(0);
-            holder.card.setCardBackgroundColor(Color.parseColor("#F5F5F5")); // Light gray
-            
-            int color = Color.parseColor("#757575");
-            holder.ivIcon.setImageTintList(ColorStateList.valueOf(color));
-            holder.tvIconText.setTextColor(color);
-        }
+        View item = holder.itemView;
+        boolean selected = name.equals(selectedIcon);
+        int primary = MaterialColors.getColor(item, com.google.android.material.R.attr.colorPrimary);
+        int color = selected ? primary : MaterialColors.getColor(item, com.google.android.material.R.attr.colorOnSurfaceVariant);
+        holder.card.setStrokeWidth(selected ? 4 : 0);
+        holder.card.setStrokeColor(primary);
+        holder.card.setCardBackgroundColor(MaterialColors.getColor(item, selected
+                ? com.google.android.material.R.attr.colorPrimaryContainer
+                : com.google.android.material.R.attr.colorSurfaceContainerHigh));
+        holder.ivIcon.setImageTintList(ColorStateList.valueOf(color));
+        holder.tvIconText.setTextColor(color);
 
         holder.itemView.setOnClickListener(v -> {
             selectedIcon = name;

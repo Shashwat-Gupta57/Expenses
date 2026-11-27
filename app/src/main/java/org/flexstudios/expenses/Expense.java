@@ -56,4 +56,22 @@ public class Expense implements Serializable {
     public void removeParticipant(String id){
         getParticipants().remove(id);
     }
+
+    public static final String DESC_TRANSFER = "Money Transfer";
+    public static final String DESC_SETTLE = "Settle Up Payment";
+
+    /** Transfers/settlements move money between people; they are not spending. */
+    public boolean isTransfer() {
+        if (DESC_TRANSFER.equals(description) || DESC_SETTLE.equals(description)) return true;
+        // Older app versions never synced the description, so recognise their generated names exactly.
+        if (getParticipants().size() != 1 || name == null) return false;
+        String other = getParticipants().keySet().iterator().next();
+        return name.equals(payer + " paid " + other) || name.equals("Settled with " + other);
+    }
+
+    /** What this person consumed in this expense (0 if not involved). */
+    public double shareOf(String user) {
+        Double v = getParticipants().get(user);
+        return v != null ? v : 0;
+    }
 }
