@@ -1,5 +1,5 @@
 {
-  "versionCode": 6,
-  "versionName": "1.6.0",
-  "notes": "New look with dark mode, in-app updates, suggested settlements, trip sharing, and many sync fixes."
+  "versionCode": 7,
+  "versionName": "1.6.2",
+  "notes": "A whole new look. Editing an expense now keeps its amounts or percentages, suggested payments can be recorded with one tap, and expenses get their own icons."
 }
